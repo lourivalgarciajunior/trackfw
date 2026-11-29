@@ -3,7 +3,7 @@ status: Open
 date: 2026-11-29
 author: "claude"
 adr: "docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura-parcial-por-escolha-declara-o-que-nao-cobriu-sem-virar-n-a.md"
-roadmap: "docs/roadmaps/claude/analyzing/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md"
+roadmap: "docs/roadmaps/claude/wip/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md"
 ---
 
 # REQ: o braco de PRs da leitura avulsa nao reporta draft nem atividade, e falta o modo sem API
@@ -115,4 +115,4 @@ ADR: docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura
 <!-- none -->
 
 ## Linked Roadmap
-Roadmap: docs/roadmaps/claude/analyzing/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md
+Roadmap: docs/roadmaps/claude/wip/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md

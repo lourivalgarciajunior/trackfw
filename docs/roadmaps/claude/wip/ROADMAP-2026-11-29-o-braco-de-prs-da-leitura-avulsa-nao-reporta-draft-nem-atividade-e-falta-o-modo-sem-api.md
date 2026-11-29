@@ -1,5 +1,5 @@
 ---
-status: analyzing
+status: wip
 date: 2026-11-29
 req: "docs/requisições/claude/REQ-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md"
 squad: "claude"
@@ -7,7 +7,7 @@ squad: "claude"
 
 # Roadmap: o braco de PRs da leitura avulsa nao reporta draft nem atividade, e falta o modo sem API
 
-> Created: 2026-11-29 | Status: analyzing
+> Created: 2026-11-29 | Status: wip
 
 ## Context
 <!-- Derived from REQ: REQ-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md -->
@@ -137,7 +137,7 @@ test "$(grep -cF 'gh api "repos/$REPO/pulls' scripts/vigia-do-upstream.sh)" = 1
 > Dependencies: ML-0A done.
 
 ### ML-1A — o braço 2 passa a reportar draft e atividade, por PR aberto dele
-**Status:** ⬜ Pending
+**Status:** 🔄 In progress
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. Manter o **conjunto** de abertos saindo do `snap_prs` (fonte única) e acrescentar, por número, um
