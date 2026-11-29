@@ -75,14 +75,50 @@ fi
 echo
 
 # ── 2. PRs ───────────────────────────────────────────────────────────────────
+# 🔴 O CONJUNTO de PRs continua saindo do `snap_prs` — fonte unica, propriedade 1.
+# O que mora aqui e o DETALHE por numero, que o daemon nao tem: ele tem o read da
+# LISTA, nao o do PR. Mesmo precedente do braco 5 — nao e duplicacao, e o primeiro
+# sitio; se o daemon ganhar esse read um dia, este passa a reusa-lo. (ADR-2026-11-29 D5)
+#
+# POR QUE O DETALHE, medido em 29/11 no timeline do #711:
+#   created           27/11 07:50 local      ready_for_review  27/11 11:10 local
+#   merged            27/11 11:10 local      <- 33 s depois
+#   tempo como draft  3 h 20 min
+# Durante aquelas 3 h 20 min a varredura dizia so `#711 -> OPEN`, indistinguivel de
+# PR pronto. Em 27/11 eu soube que era draft OLHANDO A MAO — o defeito que este
+# arquivo existe para fechar.
+#
+# 🔴 `.draft` e estado de AGORA, nao historia. Hoje o #711 responde `draft=false`,
+# porque foi marcado como pronto antes de mesclar: quem conferir um PR JA MESCLADO
+# por aquele campo conclui que ele nunca foi draft. Historia de draft se le no
+# evento `ready_for_review` do timeline, a mao. Medido em 29/11.
+#
+# 🔴 O laco e `for`, e NAO `printf | while`. Medido em 29/11, no mesmo shell:
+#   p=0; printf 'a\nb\n' | while read -r x; do p=$((p+1)); done   ->  p=0  PERDIDO
+#   p=0; for x in a b;   do p=$((p+1)); done                      ->  p=2
+# Cano cria subshell, entao um `problemas=$((problemas+1))` ali dentro sumiria e o
+# script sairia 0 sobre leitura que FALHOU — a falha ABERTA que a propriedade 3
+# proibe. O braco 3 ja usava `for` pela mesma razao.
 echo "PRs do upstream (janela do daemon):"
 P="$(snap_prs)"
 if [ -z "$P" ]; then
   na "nao consegui ler repos/$REPO/pulls"
 else
-  abertos="$(printf '%s\n' "$P" | grep -c ':OPEN$')"
+  nums="$(printf '%s\n' "$P" | sed -n 's/:OPEN$//p')"
+  abertos="$(printf '%s\n' "$nums" | grep -c .)"
   echo "  abertos: $abertos   na janela: $(printf '%s\n' "$P" | grep -c .)"
-  printf '%s\n' "$P" | grep ':OPEN$' | while IFS=: read -r n s; do echo "    #$n -> $s"; done
+  for n in $nums; do
+    det="$(gh api "repos/$REPO/pulls/$n" \
+      --jq '"\(.draft)\t\(.updated_at)\t\(.comments)\t\(.review_comments)"' 2>/dev/null)"
+    if [ -z "$det" ]; then
+      echo "    #$n -> OPEN   N/A: nao consegui ler o detalhe deste PR"
+      problemas=$((problemas+1))
+      continue
+    fi
+    IFS=$'\t' read -r dr up nc nr <<<"$det"
+    if [ "$dr" = "true" ]; then rotulo="🔴 DRAFT"; else rotulo="pronto  "; fi
+    echo "    #$n -> OPEN   $rotulo   atualizado $(local_de "$up")   coment. ${nc:-?} · review ${nr:-?}"
+  done
 fi
 echo
 

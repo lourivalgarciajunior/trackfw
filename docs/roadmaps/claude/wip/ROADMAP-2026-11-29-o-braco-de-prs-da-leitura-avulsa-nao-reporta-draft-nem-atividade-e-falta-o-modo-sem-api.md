@@ -137,7 +137,7 @@ test "$(grep -cF 'gh api "repos/$REPO/pulls' scripts/vigia-do-upstream.sh)" = 1
 > Dependencies: ML-0A done.
 
 ### ML-1A — o braço 2 passa a reportar draft e atividade, por PR aberto dele
-**Status:** 🔄 In progress
+**Status:** ✅ Done
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. Manter o **conjunto** de abertos saindo do `snap_prs` (fonte única) e acrescentar, por número, um
@@ -149,11 +149,48 @@ test "$(grep -cF 'gh api "repos/$REPO/pulls' scripts/vigia-do-upstream.sh)" = 1
 4. Declarar no comentário do braço que `.draft` é estado de **agora**, que história de draft se lê no
    evento `ready_for_review` do timeline, e datar a medição do #711.
 **Acceptance criteria:**
-- [ ] Com PR aberto, a linha dele traz draft, hora local de atualização e as duas contagens
-- [ ] Com **zero** PRs abertos, nenhuma chamada de detalhe é feita e a saída completa fica idêntica à
+- [x] Com PR aberto, a linha dele traz draft, hora local de atualização e as duas contagens
+- [x] Com **zero** PRs abertos, nenhuma chamada de detalhe é feita e a saída completa fica idêntica à
       de hoje fora do carimbo de hora — provado por `diff`
-- [ ] Detalhe ilegível produz `N/A` nomeando o PR e `rc=2`, falsificado por `gh` falso no PATH
-- [ ] A declaração sobre `.draft` e `ready_for_review` está no arquivo, com a data
+- [x] Detalhe ilegível produz `N/A` nomeando o PR e `rc=2`, falsificado por `gh` falso no PATH
+- [x] A declaração sobre `.draft` e `ready_for_review` está no arquivo, com a data
+
+#### Resultado do ML-1A, medido em 29/11 entre 18:35 e 18:50 local
+
+**O achado que mudou a implementação, medido ANTES de editar.** O laço do braço 2 rodava em cano,
+logo em **subshell**, e um contador ali dentro se perde:
+
+```
+p=0; printf 'a\nb\n' | while read -r x; do p=$((p+1)); done   ->  p=0   PERDIDO
+p=0; for x in a b;   do p=$((p+1)); done                      ->  p=2
+```
+
+🔴 Um `problemas=$((problemas+1))` naquele laço **sumiria**, e o script sairia **0** sobre leitura
+que falhou — a falha **aberta** que a propriedade 3 proíbe. **Não era defeito do código de hoje** (lá
+o laço só imprime), e seria defeito criado pela minha edição. Reestruturado para `for n in $nums`,
+que é o padrão que o braço 3 já usa.
+
+**Falsificação nas duas direções, com `gh` falso no PATH que DELEGA ao real e deixa MARCA** — sem
+marca, *"zero chamadas"* é indistinguível de sonda que não chegou lá:
+
+| braço | linha do PR | `rc` | linha final |
+|---|---|---|---|
+| detalhe **ok** | `#999 -> OPEN  🔴 DRAFT  atualizado 27/11 11:10  coment. 3 · review 1` | 0 | `leitura completa` |
+| detalhe **falha** | `#999 -> OPEN  N/A: nao consegui ler o detalhe deste PR` | **2** | `1 braco(s) N/A: esta leitura esta INCOMPLETA` |
+
+🔴 **O `rc=2` da segunda linha é a prova de que a reestruturação pegou** — no laço antigo o
+incremento se perderia e o `rc` sairia 0.
+
+**O custo do detalhe, provado por subtração em vez de afirmado:**
+
+```
+com injecao de 1 PR aberto    5 invocacoes do fake   das quais 1 no endpoint de detalhe
+sem injecao (acervo real)     4 invocacoes           das quais 0 de detalhe
+                              5 - 4 = 1  ->  uma chamada por PR aberto, e hoje sao ZERO
+```
+
+**E o padrão não mudou:** a saída completa contra a passada de 29/11 18:10 difere em **uma linha, o
+carimbo de hora** (`diff rc=1`).
 
 **Wave gates:**
 ```bash
