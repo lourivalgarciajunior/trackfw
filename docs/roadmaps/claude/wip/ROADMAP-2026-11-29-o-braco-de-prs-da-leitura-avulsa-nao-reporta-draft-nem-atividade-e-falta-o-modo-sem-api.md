@@ -200,7 +200,7 @@ bash scripts/check-vigia-forma.sh
 ```
 
 ### ML-1B — o modo de custo zero, e o terceiro estado
-**Status:** ⬜ Pending
+**Status:** ✅ Done
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. Cada braço declara a sua **classe de custo** numa linha de comentário canônica, e o modo
@@ -213,14 +213,61 @@ bash scripts/check-vigia-forma.sh
    com diferença, manda rodar a leitura completa e não conclui nada sobre o que não rodou.
 5. Sem bandeira, nada muda: cinco braços, como hoje.
 **Acceptance criteria:**
-- [ ] O modo faz **zero** chamadas de API, provado por `gh` falso no PATH que marca quando é chamado
-- [ ] A saída nomeia os braços pulados e nega cobertura de issue, PR e comentário
-- [ ] `leitura completa` **não** aparece no modo barato, e aparece no modo padrão — as duas direções
-- [ ] Braço pulado não altera `problemas` nem o `rc`; braço que **falhou** continua produzindo `rc=2`
+- [x] O modo faz **zero** chamadas de API, provado por `gh` falso no PATH que marca quando é chamado
+- [x] A saída nomeia os braços pulados e nega cobertura de issue, PR e comentário
+- [x] `leitura completa` **não** aparece no modo barato, e aparece no modo padrão — as duas direções
+- [x] Braço pulado não altera `problemas` nem o `rc`; braço que **falhou** continua produzindo `rc=2`
       no mesmo modo — o que separa o terceiro estado do `N/A`
-- [ ] Sem bandeira, a saída é idêntica à de hoje fora do carimbo de hora, por `diff`
-- [ ] A seleção é derivada da classe declarada: acrescentar um braço de custo zero no arquivo o faz
+- [x] Sem bandeira, a saída é idêntica à de hoje fora do carimbo de hora, por `diff`
+- [x] A seleção é derivada da classe declarada: acrescentar um braço de custo zero no arquivo o faz
       entrar no modo **sem** editar nenhuma lista
+
+#### Resultado do ML-1B, medido em 29/11 entre 18:52 e 18:56 local
+
+**O modo barato, com `gh` falso no PATH que DEIXA MARCA:**
+
+```
+--sem-api   rc=0   invocacoes do gh falso: 0        <- zero chamada, PROVADA pela marca
+  braco 1 (main)        rodou   428f6a12  commits a trazer: 0
+  braco 5 (branches)    rodou   3 branch(es)  cemiterio 0
+  bracos 2, 3 e 4       "PULADO por --sem-api, custo nao-zero."
+  linha propria         "NAO foram lidos os bracos 2 3 4"
+                        "esta leitura NAO cobre issue nossa, PR dele nem comentario."
+  veredito              "o acervo dele nao mexeu. NADA se afirma sobre os bracos pulados."
+  `leitura completa`    0 ocorrencia(s)
+```
+
+**Os dois contra-braços, com `git` falso que intercepta só o `ls-remote` e DELEGA o resto** — delegar
+é o que faz disto controle:
+
+| braço | `rc` | o que saiu |
+|---|---|---|
+| `ls-remote` **falha** | **2** | os dois braços de custo zero em `N/A`, e `2 braco(s) N/A: nem a parte de custo zero pode ser afirmada` |
+| `ls-remote` devolve sha **novo** | 0 | `🔴 o acervo dele MEXEU. Rode a leitura completa` |
+
+🔴 **A primeira linha é o que separa o terceiro estado do `N/A`:** com **3** braços pulados e **2**
+braços falhando, a contagem saiu **2**, não 5 — braço pulado não entra em `problemas`. E o `rc=2`
+prova que braço que **falhou** continua reprovando no mesmo modo.
+
+**A seleção é derivada, provada com a mesma expressão do script contra fixture de 7 braços:**
+
+```
+braco 1 classe=[zero] RODA     braco 5 classe=[zero] RODA
+braco 2 classe=[api]  PULADO   braco 6 classe=[zero] RODA   <- braco NOVO, nenhuma lista editada
+braco 3 classe=[api]  PULADO   braco 7 classe=[]     PULADO <- classe AUSENTE = nao-zero (ML-0A)
+braco 4 classe=[api]  PULADO
+```
+
+**Dois defeitos meus, achados antes de medir:** o sufixo de modo sairia **sempre**, porque
+`${MODO:+...}` é não-vazio com `MODO` sempre definido — quebraria o AC da saída idêntica; e o
+`--help` cortava justamente a linha do `--sem-api`.
+
+🔴 **Decisão registrada no arquivo: o `rc` NÃO é sobrecarregado.** O contrato dele é integridade da
+leitura (0 leu, 2 não pode afirmar); `MEXEU` sai com `rc=0`, e o veredito vai no texto. Misturar os
+dois faria `rc=0` significar duas coisas, que é a família do verde pelo motivo errado.
+
+**E o padrão não mudou:** `diff` da saída completa contra a passada anterior → **uma linha, o
+carimbo de hora**. `--help` imprime o uso (`rc=0`) e opção desconhecida sai `rc=2` nomeando-a.
 
 **Wave gates:**
 ```bash
