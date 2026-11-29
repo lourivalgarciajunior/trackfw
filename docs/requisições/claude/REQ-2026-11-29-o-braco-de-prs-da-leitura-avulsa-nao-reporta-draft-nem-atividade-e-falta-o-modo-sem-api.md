@@ -1,14 +1,14 @@
 ---
-status: Open
+status: Done
 date: 2026-11-29
 author: "claude"
 adr: "docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura-parcial-por-escolha-declara-o-que-nao-cobriu-sem-virar-n-a.md"
-roadmap: "docs/roadmaps/claude/wip/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md"
+roadmap: "docs/roadmaps/claude/done/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md"
 ---
 
 # REQ: o braco de PRs da leitura avulsa nao reporta draft nem atividade, e falta o modo sem API
 
-> Date: 2026-11-29 | Status: Open
+> Date: 2026-11-29 | Status: Done
 | Linear Issue:
 | Jira Issue:
 
@@ -87,26 +87,29 @@ se pode fazer é a saída dizer, em linha própria, o que ficou de fora — e é
 
 ## Acceptance Criteria
 
-- [ ] O braço 2 reporta, para cada PR **aberto** dele: `draft`, `updatedAt` em hora **local**, e as
+- [x] O braço 2 reporta, para cada PR **aberto** dele: `draft`, `updatedAt` em hora **local**, e as
       contagens de comentário e de comentário de review — com o **conjunto** de abertos ainda vindo
       do `snap_prs`, e só o detalhe lido aqui, uma chamada por PR aberto
-- [ ] Com **zero** PRs abertos dele, o braço 2 não faz nenhuma chamada de detalhe, e a saída do modo
+- [x] Com **zero** PRs abertos dele, o braço 2 não faz nenhuma chamada de detalhe, e a saída do modo
       completo continua idêntica à de hoje fora do carimbo de hora — provado por `diff`
-- [ ] Falha na leitura do detalhe de um PR imprime `N/A` nomeando o PR, conta para `problemas` e o
+- [x] Falha na leitura do detalhe de um PR imprime `N/A` nomeando o PR, conta para `problemas` e o
       script sai 2 — nunca degrada em silêncio para a linha antiga
-- [ ] O arquivo declara, no comentário do braço, que `.draft` é estado de **agora** e que história de
+- [x] O arquivo declara, no comentário do braço, que `.draft` é estado de **agora** e que história de
       draft se lê no evento `ready_for_review` do timeline, com a medição do #711 datada
-- [ ] Existe um modo de **custo zero** que roda só os braços cuja classe de custo declarada é zero,
+- [x] Existe um modo de **custo zero** que roda só os braços cuja classe de custo declarada é zero,
       selecionados **pela classe** lida do próprio arquivo, nunca por lista de números chumbada
-- [ ] O modo de custo zero imprime, em linha própria, **quais** braços não foram lidos e que a
+- [x] O modo de custo zero imprime, em linha própria, **quais** braços não foram lidos e que a
       leitura **não** cobre issue nossa, PR dele nem comentário
-- [ ] O modo de custo zero **nunca** imprime `leitura completa`, e braço pulado por escolha **não**
+- [x] O modo de custo zero **nunca** imprime `leitura completa`, e braço pulado por escolha **não**
       conta para `problemas` nem muda o código de saída — falsificado nas duas direções
-- [ ] O modo de custo zero dá veredito binário: sem diferença diz que não mexeu; com diferença manda
+- [x] O modo de custo zero dá veredito binário: sem diferença diz que não mexeu; com diferença manda
       rodar a leitura completa, sem concluir nada sobre os braços que não rodou
-- [ ] Sem bandeira, o comportamento é o de **hoje**: a leitura completa dos cinco braços
-- [ ] `check-vigia-forma.sh` e o agregador `run-local-gates.sh` continuam `rc=0`, e o script segue
-      declarado em `FORA` com o motivo intacto
+- [x] Sem bandeira, o comportamento é o de **hoje**: a leitura completa dos cinco braços
+- [x] `check-vigia-forma.sh` e o agregador `run-local-gates.sh` continuam `rc=0`, e o script segue
+      declarado em `FORA` com o motivo intacto — `16 executado(s) · 0 falha(s)` em 29/11. 🔴 **E a
+      declaração do `FORA` estava desatualizada pela nossa própria mudança:** ela chumbava *"3 a 4
+      chamadas da API"*, e o custo agora se **deriva** das linhas `# custo:` do script, com um modo
+      de custo zero. Corrigida no mesmo ciclo
 
 ## Linked ADR
 ADR: docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura-parcial-por-escolha-declara-o-que-nao-cobriu-sem-virar-n-a.md
@@ -115,4 +118,4 @@ ADR: docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura
 <!-- none -->
 
 ## Linked Roadmap
-Roadmap: docs/roadmaps/claude/wip/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md
+Roadmap: docs/roadmaps/claude/done/ROADMAP-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md

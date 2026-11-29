@@ -1,5 +1,5 @@
 ---
-status: wip
+status: done
 date: 2026-11-29
 req: "docs/requisições/claude/REQ-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md"
 squad: "claude"
@@ -7,7 +7,7 @@ squad: "claude"
 
 # Roadmap: o braco de PRs da leitura avulsa nao reporta draft nem atividade, e falta o modo sem API
 
-> Created: 2026-11-29 | Status: wip
+> Created: 2026-11-29 | Status: done
 
 ## Context
 <!-- Derived from REQ: REQ-2026-11-29-o-braco-de-prs-da-leitura-avulsa-nao-reporta-draft-nem-atividade-e-falta-o-modo-sem-api.md -->
@@ -21,13 +21,13 @@ relato** e nenhuma de leitura falhando: o braço 2 não distingue PR em draft de
 
 ## Acceptance Criteria
 <!-- Consolidated criteria for this roadmap. Detail per ML in the waves below. -->
-- [ ] O braço 2 reporta `draft`, `updatedAt` local e as contagens de comentário e de review por PR
+- [x] O braço 2 reporta `draft`, `updatedAt` local e as contagens de comentário e de review por PR
       aberto dele, com o conjunto ainda vindo do `snap_prs` e o detalhe lido aqui
-- [ ] Existe modo de **custo zero**, selecionado por **classe de custo declarada** no arquivo, que
+- [x] Existe modo de **custo zero**, selecionado por **classe de custo declarada** no arquivo, que
       nomeia os braços não lidos, nunca imprime `leitura completa`, e dá veredito binário
-- [ ] Braço pulado por escolha não conta para `problemas` nem muda o código de saída, e **é** outra
+- [x] Braço pulado por escolha não conta para `problemas` nem muda o código de saída, e **é** outra
       coisa que `N/A` — falsificado nas duas direções
-- [ ] Sem bandeira, o comportamento é o de hoje, provado por `diff` da saída completa
+- [x] Sem bandeira, o comportamento é o de hoje, provado por `diff` da saída completa
 
 ## Status Legend
 ⬜ Pending · 🔄 In progress · ✅ Done · ❌ Blocked
@@ -280,7 +280,7 @@ bash scripts/check-vigia-forma.sh
 > Dependencies: ML-1A e ML-1B done.
 
 ### ML-2A — falsificação nas duas direções, e o handoff
-**Status:** ⬜ Pending
+**Status:** ✅ Done
 **Files affected:** `docs/agents-working-context.md`
 **Actions:**
 1. Exercitar os dois modos contra `gh` falso no PATH — com **marca** que prove se ele foi chamado,
@@ -290,9 +290,37 @@ bash scripts/check-vigia-forma.sh
 3. Registrar no handoff o que foi medido, o que ficou declarado como residual, e a armadilha do
    `.draft` como estado de agora.
 **Acceptance criteria:**
-- [ ] As duas direções exercitadas por braço, com o denominador impresso
-- [ ] `diff` contra a saída de 29/11 18:10 limitado ao carimbo de hora, no modo padrão
-- [ ] Handoff atualizado — e o `check-handoff-cobre-o-ciclo.sh` cobra isto ao mover o roadmap
+- [x] As duas direções exercitadas por braço, com o denominador impresso
+- [x] `diff` contra a saída de 29/11 18:10 limitado ao carimbo de hora, no modo padrão
+- [x] Handoff atualizado — e o `check-handoff-cobre-o-ciclo.sh` cobra isto ao mover o roadmap
+
+#### Resultado do ML-2A, medido em 29/11 por volta das 19:0x local
+
+**As duas direções já tinham sido exercitadas dentro de cada ML, com `fake` que DELEGA e deixa
+MARCA** — o consolidado, com os denominadores:
+
+```
+detalhe por PR      ok / falha          rc=0 / rc=2        5 e 5 invocacoes marcadas
+custo do detalhe    com / sem injecao   5 e 4 invocacoes   5 - 4 = 1 por PR aberto
+--sem-api           normal              rc=0, 0 invocacoes do gh falso
+ls-remote           falha / sha novo    rc=2 / rc=0        3 e 7 invocacoes marcadas
+selecao por classe  fixture de 7 bracos 7 de 7 classificados (inclui classe AUSENTE)
+regras de wip/      base / sem cerca    0 mencoes / AC7 dispara
+```
+
+**O `diff` do modo padrão contra a passada de 29/11 18:10 — a de antes do ML-1A — fica numa linha,
+o carimbo de hora.** Foi conferido em três pontos do ciclo (depois do ML-1A, depois do ML-1B e
+depois da nota do `rc`), e nos três deu `diff rc=1` com a linha `agora:`.
+
+**O handoff foi anexado pelo `anexa-crlf.sh`, que verifica por efeito em vez de prometer:**
+
+```
+7720 byte(s) anexados e verificados   ·   LF puro 0 antes e 0 depois
+handoff   38942 -> 39082 linhas       ·   CR-solto 4 ANTES e 4 DEPOIS
+```
+
+🔴 **O `CR − CRLF` é o instrumento, não `CR == linhas`** — este arquivo tem 4 CR soltos de heredocs
+antigos, e um deles já foi colapsado por uma edição em 11/11. Os dois números batem antes e depois.
 
 **Wave gates:**
 ```bash
