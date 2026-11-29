@@ -36,7 +36,7 @@ relato** e nenhuma de leitura falhando: o braço 2 não distingue PR em draft de
 > Dependencies: none. Blocks all implementation.
 
 ### ML-0A — Threat model for this roadmap
-**Status:** 🔄 In progress
+**Status:** ✅ Done
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`, `scripts/vigia-do-upstream.sh`
 **Actions:**
 1. **Completude da enumeração** — a lista de superfícies é fechada? São cinco braços
@@ -54,10 +54,78 @@ relato** e nenhuma de leitura falhando: o braço 2 não distingue PR em draft de
    estado de agora), diff automático entre passadas (isso é o daemon), e o fato de nenhum gate poder
    saber qual pergunta a pessoa estava fazendo.
 **Acceptance criteria:**
-- [ ] As quatro seções acima respondidas com evidência medida, não afirmação de uma linha
-- [ ] A enumeração dos sítios que leem a lista de PRs declarada **fechada por medição**, com o
+- [x] As quatro seções acima respondidas com evidência medida, não afirmação de uma linha
+- [x] A enumeração dos sítios que leem a lista de PRs declarada **fechada por medição**, com o
       denominador impresso
-- [ ] Nenhuma linha de implementação escrita neste ML
+- [x] Nenhuma linha de implementação escrita neste ML
+
+#### Resultado do ML-0A, medido em 29/11 entre 18:25 e 18:55 local
+
+**1 · Completude da enumeração — FECHADA, com denominador.**
+
+```
+scripts/ cujo grep de `gh api` casa, com o upstream no escopo    6 arquivo(s)
+  dos 6, CHAMADA DE VERDADE                                      4
+    vigia-do-upstream.sh             6   <- o daemon
+    leitura-avulsa-do-upstream.sh    2   <- este
+    censo-macos.sh                   2   <- runs do quality.yml do NOSSO repo (outra pergunta)
+    check-required-status-checks.py  8   <- branch protection do NOSSO repo (outra pergunta)
+  dos 6, o grep casou COMENTARIO e nao chamada                   2
+    check-gates-falsify.sh:6371        falsify-recalibrate.sh:38
+sitios que INVOCAM o endpoint pulls do upstream                  1   vigia-do-upstream.sh:144
+cabecalhos de braco no leitura-avulsa                            5
+```
+
+🔴 **Dois dos seis eram comentário.** Contar *arquivo que casa o grep* daria **6** sítios onde há
+**4** chamadas — mesma família do contador que procurou `divergen|inert` e devolveu 0 com o aviso
+impresso duas linhas acima. A enumeração fecha em **2** scripts que leem estado do upstream para um
+humano — o daemon e este — e **1** sítio que invoca a lista de PRs, que é o que o D5 exige para o
+conjunto continuar saindo do `snap_prs`.
+
+**2 · Modelo de ameaça — quem esvazia esta Wave 0 sem quebrar regra escrita.** Dois candidatos, e o
+segundo saiu da revisão deste próprio ML:
+
+- **O leitor apressado.** Roda o modo barato, lê *"não mexeu"* e conclui *"nada novo"* — o defeito de
+  09/11 **por desenho**, e nenhum gate o alcança. Mitigação: D2 e D3.
+- 🔴 **O braço novo sem classe de custo declarada.** Alguém acrescenta um braço que fala com a API e
+  esquece a linha de classe. Se a seleção tratasse classe ausente como zero, o modo barato passaria a
+  **gastar API em silêncio** — esvaziamento completo do D1. **Decisão tomada aqui:** classe ausente é
+  lida como **custo não-zero**; o braço **não** entra no modo barato e **aparece** na lista de
+  pulados. Falha fechada do lado do custo, visível do lado da cobertura.
+
+**3 · Alvos de falsificação, nas duas direções.**
+
+| propriedade | regride | regride ao contrário |
+|---|---|---|
+| detalhe do braço 2 | para de imprimir draft → PR em draft volta a parecer pronto | detalhe ilegível degrada em silêncio para a linha antiga, em vez de `N/A` + `rc=2` |
+| classe de custo | braço de API entra no modo barato → gasta chamada | braço de custo zero fica de fora → o veredito perde o braço 5, que foi o que decidiu em 09/11 |
+| terceiro estado | braço pulado conta para `problemas` → `rc=2` numa leitura que **não** falhou | braço que **falhou** é tratado como pulado → `rc=0` sobre leitura incompleta |
+| linha final | modo barato imprime `leitura completa` | modo padrão deixa de imprimir, e a completa passa a parecer parcial |
+| padrão sem bandeira | muda o comportamento de hoje | — (provado por `diff` da saída completa) |
+
+**4 · Residual declarado.**
+
+- **História de draft fica fora** — `.draft` é estado de agora (D6); história se lê no evento
+  `ready_for_review`, à mão.
+- **Diff automático entre passadas fica fora** (alternativa (c) do ADR): instrumento que guarda
+  estado e decide o que mudou **é o daemon**.
+- **Nenhum gate sabe qual pergunta a pessoa estava fazendo** — a defesa é a saída, não o gate.
+- **O custo do detalhe cresce com os PRs abertos dele**, uma chamada por PR; hoje são zero.
+
+#### 🔴 Este ML corrigiu um gate da Wave 1 que eu mesmo havia escrito com número chumbado
+
+A primeira versão do gate do ML-1B era `... = 5`, e **isso apodrece por construção**: um braço 6 com
+classe declarada faria o gate **reprovar por estar certo**. A propriedade é *"todo braço declara
+classe"*, que é uma **igualdade entre duas contagens derivadas**:
+
+```
+grep -c '^# custo: '   ==   grep -c '^# ── [0-9]\.'
+hoje:  0 == 5   ->  rc=1, e e o esperado — o ML-1B ainda nao rodou
+```
+
+🔴 **E o `= 5` do gate da Wave 0 FICA, de propósito:** ali a propriedade é outra — ele é **ratchet da
+enumeração**. Um braço 6 **deve** reprovar aquele gate, porque a enumeração deste ML-0A passa a estar
+aberta de novo.
 
 **Wave gates:**
 ```bash
@@ -119,7 +187,7 @@ bash scripts/check-vigia-forma.sh
 
 **Wave gates:**
 ```bash
-test "$(grep -c '^# custo: ' scripts/leitura-avulsa-do-upstream.sh)" = 5
+test "$(grep -c "^# custo: " scripts/leitura-avulsa-do-upstream.sh)" = "$(grep -c "^# ── [0-9]\." scripts/leitura-avulsa-do-upstream.sh)"
 bash -n scripts/leitura-avulsa-do-upstream.sh
 bash scripts/check-vigia-forma.sh
 ```
