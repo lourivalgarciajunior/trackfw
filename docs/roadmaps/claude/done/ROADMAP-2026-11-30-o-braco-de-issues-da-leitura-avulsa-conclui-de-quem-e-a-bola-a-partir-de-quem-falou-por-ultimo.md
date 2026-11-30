@@ -387,9 +387,9 @@ bash scripts/check-vigia-forma.sh
 - [x] Cada ramo novo tem braço próprio, e o denominador fecha
 - [x] Os falsos **delegam** ao real e a marca prova que foram chamados (AC7)
 - [x] `leitura completa` continua ausente no modo barato e presente no padrão (AC8)
-- [ ] O agregador `run-local-gates.sh` fecha sem falha, lido do **arquivo** e não do `rc` do cano
-      — 🔴 **em curso quando esta linha foi escrita; não afirmado aqui.** O resultado entra abaixo
-      quando o arquivo tiver o marcador de fim.
+- [x] O agregador `run-local-gates.sh` fecha sem falha, lido do **arquivo** e não do `rc` do cano
+      — **`16 executado(s) · 0 falha(s)`, `rc=0`**, com o marcador de fim presente. A linha ficou
+      **desmarcada** enquanto a medição corria, em vez de marcada por otimismo.
 - [x] O registro nomeia o caminho vetado, para ninguém "simplificar" de volta
 
 #### Resultado do ML-2A, medido em 30/11/2026 entre 13:25 e 13:50 local
@@ -446,6 +446,20 @@ A seção do `CLAUDE.md` nomeia o **caminho vetado** com o contra-exemplo, para 
 de volta para `issue → roadmap`; o handoff carrega o que não se deriva dela — as quatro
 autocorreções, as duas medições do acervo dele, e a lição de que **sonda se refaz depois de cada
 mudança de instrumento**.
+
+**O agregador, lido do arquivo pelo marcador de fim:**
+
+```
+run-local-gates: 16 executado(s) · 0 falha(s)     rc=0
+16 linhas `ok`  ·  0 ocorrencias de FAIL
+```
+
+🔴 **E ele plantou sonda no `req_dir` REAL enquanto eu media** — `ZZ-SONDA-CADUCOU-mix.md`, do
+`check-req-done-caducou-falsify.sh`. O `CLAUDE.md` avisa exatamente disto (*"não medir outra coisa
+enquanto a sonda roda"*) e eu rodei `validate` no meio. Ela **não** foi estagiada, o arnês a limpou,
+e o `validate` foi **re-medido depois** com o `req_dir` limpo: `rc=0 · 0 violações · 4 avisos`,
+árvore em `git status` com **0** linha. Leitura concorrente ali seria da família do *verde pelo
+motivo errado*.
 
 **Gates da wave:**
 ```bash
