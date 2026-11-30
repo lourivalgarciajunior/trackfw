@@ -268,7 +268,7 @@ que é a forma certa de qualquer modo — e a função é **extraída** do arqui
 sonda, porque reescrever mediria outra coisa.
 
 ### ML-1B — o estado derivável, por issue → REQ → roadmap
-**Status:** 🔄 In progress
+**Status:** ✅ Done
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. Para cada issue nossa aberta, procurar o número em `docs/req` de `upstream/main` por `git grep`.
@@ -285,14 +285,81 @@ sonda, porque reescrever mediria outra coisa.
    (D5).
 6. Duas REQs → as duas impressas com os seus estados; nenhuma REQ → `nenhuma REQ dele cita` (D6).
 **Acceptance criteria:**
-- [ ] Com a `#707`, o braço imprime o estado `backlog` e nomeia a REQ que cita (AC3)
-- [ ] O caminho vetado, rodado à parte como contra-exemplo, devolve `done` — a prova de que o
+- [x] Com a `#707`, o braço imprime o estado `backlog` e nomeia a REQ que cita (AC3)
+- [x] O caminho vetado, rodado à parte como contra-exemplo, devolve `done` — a prova de que o
       desenho óbvio estava errado, medida e escrita
-- [ ] O número de invocações de `gh` é **o mesmo** antes e depois, por `gh` falso que delega e
+- [x] O número de invocações de `gh` é **o mesmo** antes e depois, por `gh` falso que delega e
       marca — a derivação não acrescenta chamada (AC4, emendada)
-- [ ] Ref ausente → `N/A` nomeado + `rc=2`; ref presente → estado derivado. As duas direções (AC5)
-- [ ] Os ramos "duas REQs" e "nenhuma REQ" exercitados e distintos entre si e de `done` (AC6)
-- [ ] Zero chamada de API acrescentada, provado pela marca do `gh` falso
+- [x] Ref ausente → `N/A` nomeado + `rc=2`; ref presente → estado derivado. As duas direções (AC5)
+- [x] Os ramos "duas REQs" e "nenhuma REQ" exercitados e distintos entre si e de `done` (AC6)
+- [x] Zero chamada de API acrescentada, provado pela marca do `gh` falso
+
+#### Resultado do ML-1B, medido em 30/11/2026 entre 12:55 e 13:20 local
+
+**A saída, com o sinal que faltava — e ele responde o caso que abriu a REQ:**
+
+```
+    #707   ultimo: kgsaran (25/11 08:04, ha 5 dia(s))
+           trabalho no acervo dele: backlog em REQ-2026-11-24-guard-de-write-scope-...
+```
+
+**O contra-exemplo do caminho VETADO, no mesmo acervo e no mesmo minuto:**
+
+```
+issue -> REQ -> roadmap  (adotado)   backlog        <- o trabalho esta parado do lado dele
+issue -> roadmap         (vetado)    done em ROADMAP-2026-11-24-teste-de-orcamento-...
+```
+
+🔴 **O caminho óbvio devolve `done` para trabalho em `backlog/`**, porque o roadmap que importa não
+cita a issue e um roadmap de **outra** REQ cita. O veto do D3 é medição, não preferência.
+
+**Os seis ramos da função, com ela EXTRAÍDA do arquivo real:**
+
+| ramo | `rc` | o que saiu |
+|---|---|---|
+| um vínculo (`#707`) | 0 | `backlog em REQ-...multiedit` |
+| **duas** REQs (`#676`) | 0 | as duas, cada uma com o seu `done` |
+| **nenhuma** REQ (`#999999`) | 0 | `nenhuma REQ dele cita` |
+| `upstream/main` **ausente** (repo temporário) | **2** | `N/A: ... rode: git fetch upstream` |
+| REQ **sem chave** `roadmap:` (`#217`) | 0 | `sem roadmap que eu consiga resolver em REQ-...` |
+| **teto** (`#216`, quinze REQs) | 0 | 3 nomeadas `· (+12 REQ(s) a mais, de 15)` |
+
+**Os três `rc` do `git grep` foram medidos antes de serem usados**, porque é o T2 do modelo de
+ameaça: `0` casou, `1` não casou, **`128`** ref inválida. Tratar não-zero como ausência faria falha
+de leitura virar `nenhuma REQ cita`.
+
+**Zero chamada de API acrescentada:**
+
+```
+antes do ML-1A   4 chamadas      depois do ML-1A   4      depois do ML-1B   4
+--sem-api        0 chamadas, braco 3 pulado, "leitura completa" 0 ocorrencia(s)
+```
+
+🔴 **O teto nasceu de uma medição, não de gosto:** a `#216` é citada por **quinze** REQs dele e a
+linha passava de 1500 caracteres. O teto mostra 3 e **diz quantas são** — o denominador fica, que é
+a propriedade 4 aplicada aqui. Nas nossas issues abertas o conjunto é de 1 a 2, então ele não morde
+o caso comum.
+
+🔴 **E o teto ESCONDEU o ramo que eu estava exercitando.** A sonda da queda por slug usava a `#216`,
+cuja REQ sem chave está na **posição 5** — fora do teto. O ramo passou a ser medido pela `#217`, que
+tem **três** REQs e cabe. *Instrumento que eu mesmo acabei de pôr mudou o que a sonda via*, e isso
+é o controle raso da casa: a sonda se refaz depois de cada mudança, não antes.
+
+**Duas medições de acervo que decidiram o desenho:**
+
+```
+chave `roadmap:` VELHA (aponta para arquivo inexistente)   0 de 271   <- nao ocorre hoje
+REQ sem chave util                                        19 de 293   <- a queda por slug TEM caso
+```
+
+**Limite declarado:** o **casamento por slug em si** não foi exercitado — nos dois casos medidos a
+REQ sem chave **também não tem roadmap nenhum** no acervo dele (conferido por `ls-tree`), então a
+função cai no `sem roadmap que eu consiga resolver`, que é o veredito honesto. Exercitar o
+casamento pediria uma REQ sem chave **com** roadmap de slug igual, e esse par não existe hoje.
+
+🔴 **E peguei um defeito meu na própria sonda, antes de rodá-la:** `printf '%s' "$(f)"` seguido de
+`$?` devolve o `rc` do **printf**, não da função. Família do `cano-mascara-exit-code`. O `rc` passou
+a ser capturado na mesma atribuição.
 
 **Gates da wave:**
 ```bash

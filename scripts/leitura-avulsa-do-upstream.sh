@@ -136,6 +136,92 @@ idade_de() {
   echo "$(( (_n - _t) / 86400 ))"
 }
 
+# O estado do trabalho de uma issue NOSSA, no acervo dele: issue -> REQ -> roadmap.
+#
+# 🔴 O caminho `issue -> roadmap` esta VETADO por medicao, nao por preferencia
+# (D3 da ADR-2026-11-30). Medido na #707 em 30/11:
+#
+#   grep '#707' em docs/roadmaps/      done/ROADMAP-...teste-de-orcamento   <- REQ OUTRA
+#   o roadmap que IMPORTA cita?        0 ocorrencia(s), e nenhuma issue
+#   docs/req/REQ-...multiedit... cita  SIM          <- o vinculo real, estado `backlog`
+#
+# O caminho obvio devolve "done" para trabalho em "backlog/": veredito
+# tranquilizador e errado, que e a pior forma de errado porque nao convida a
+# conferir.
+#
+# Custo: ZERO chamada de API — `git grep`, `git show` e `git cat-file` sao locais.
+# (D4, emendado: ela vive DENTRO do braco 3 porque depende dos numeros que ele paga.)
+#
+# 🔴 Os TRES `rc` do `git grep` sao separados, e isso e o T2 do modelo de ameaca:
+# 0 casou, 1 NAO casou, >=2 ERRO. Tratar nao-zero como ausencia faria falha de
+# leitura virar "nenhuma REQ cita" — silencio com cara de informacao.
+estado_da_issue() {
+  _n="$1"
+
+  # D5: ref ausente e N/A NOMEADO, nunca ausencia de vinculo. Derivar "nenhuma REQ
+  # cita" de uma ref que nao chegou seria a mesma cegueira que o
+  # check-inherited-req.sh recusa ao nao fazer fetch sozinho.
+  if ! git rev-parse --verify --quiet upstream/main >/dev/null 2>&1; then
+    echo "N/A: upstream/main nao esta no checkout — rode: git fetch upstream"
+    return 2
+  fi
+
+  _reqs="$(MSYS_NO_PATHCONV=1 git grep -l -F "#$_n" upstream/main -- docs/req 2>/dev/null)"
+  _rc=$?
+  if [ "$_rc" -ge 2 ]; then
+    echo "N/A: git grep saiu $_rc ao procurar a issue em docs/req"
+    return 2
+  fi
+  if [ "$_rc" -eq 1 ] || [ -z "$_reqs" ]; then
+    # D6: ausencia de vinculo e INFORMACAO, e nao a mesma coisa que `done`.
+    echo "nenhuma REQ dele cita"
+    return 0
+  fi
+
+  # D6: varias REQs saem com os seus estados — mas com TETO, e o teto foi medido.
+  #
+  # 🔴 Sem teto a saida vira parede de texto: medido em 30/11, a #216 do acervo
+  # dele e citada por QUINZE REQs, e a linha passava de 1500 caracteres. O teto
+  # mostra as 3 primeiras e DIZ quantas sao — o numero fica, que e a propriedade 4
+  # (denominador impresso) aplicada aqui. Nas nossas issues abertas o conjunto e
+  # de 1 a 2, entao o teto nunca morde o caso comum.
+  _n_reqs="$(printf '%s\n' "$_reqs" | grep -c .)"
+  _vistos=0
+  _saida=""
+  for _r in $_reqs; do
+    _vistos=$((_vistos+1))
+    if [ "$_vistos" -gt 3 ]; then
+      _saida="$_saida · (+$((_n_reqs - 3)) REQ(s) a mais, de $_n_reqs)"
+      break
+    fi
+    _rpath="${_r#upstream/main:}"
+    _rbase="${_rpath##*/}"
+    _corpo="$(MSYS_NO_PATHCONV=1 git show "upstream/main:$_rpath" 2>/dev/null)"
+    # a chave `roadmap:` do frontmatter e a fonte primaria do vinculo
+    _rm="$(printf '%s\n' "$_corpo" | sed -n 's/^roadmap:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' | head -1)"
+    _est="?"
+    if [ -n "$_rm" ] && MSYS_NO_PATHCONV=1 git cat-file -e "upstream/main:$_rm" 2>/dev/null; then
+      _est="$(printf '%s\n' "$_rm" | awk -F/ '{print $(NF-1)}')"
+    else
+      # 🔴 Queda para casamento de SLUG, e ela nao e zelo: a chave `roadmap:` e um
+      # retrato de onde o roadmap estava, e o CLAUDE.md desta casa registra
+      # `stale state path` como defeito real em REQ de template antigo. Chave que
+      # aponta para arquivo inexistente e chave velha, nao ausencia de roadmap.
+      _slug="${_rbase#REQ-}"; _slug="${_slug%.md}"
+      _cand="$(MSYS_NO_PATHCONV=1 git ls-tree -r --name-only upstream/main -- docs/roadmaps \
+        | grep -F "ROADMAP-$_slug.md" | head -1)"
+      if [ -n "$_cand" ]; then
+        _est="$(printf '%s\n' "$_cand" | awk -F/ '{print $(NF-1)}')  (por slug; a chave roadmap: esta velha)"
+      else
+        _est="sem roadmap que eu consiga resolver"
+      fi
+    fi
+    _saida="$_saida${_saida:+ · }$_est em ${_rbase%.md}"
+  done
+  echo "$_saida"
+  return 0
+}
+
 # 🔴 O sufixo de modo so sai quando o modo NAO e o padrao. Com `${MODO:+...}` ele
 # sairia SEMPRE — `MODO` esta sempre definido —, e isso quebraria o AC de a saida
 # sem bandeira ser identica a de hoje fora do carimbo de hora. Achado antes de medir.
@@ -261,6 +347,14 @@ if roda_braco 3; then
         echo "    #$n   ultimo: $au ($(local_de "$quando"), ha $(idade_de "$quando") dia(s))"
         com_fala_dele=$((com_fala_dele+1))
       fi
+      # 🔴 O estado do trabalho, DERIVADO do acervo dele — e o unico sinal desta
+      # saida que fala de "de quem e a vez", e ele vem de `issue -> REQ -> roadmap`.
+      # Custo zero de API (D4). O laco e `for` e roda no shell principal, entao o
+      # `problemas` abaixo nao se perde — a nota do braco 2 mede isso.
+      est="$(estado_da_issue "$n")"
+      rc_est=$?
+      echo "           trabalho no acervo dele: $est"
+      [ "$rc_est" -eq 0 ] || problemas=$((problemas+1))
     done
     # 🔴 O denominador FICA — e a propriedade 4 —, e a linha diz o que o
     # numerador conta: fala de outro autor por ultimo, nunca posse da vez.
