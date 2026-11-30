@@ -5696,3 +5696,189 @@ regra da tripla não leva versão chumbada.
 
 🔴 **E `gh run list` sem `--repo` responde pelo UPSTREAM** — o checkout tem `origin` e `upstream` e
 nenhum default, que é a mesma pegadinha já registrada para o `gh pr checks`.
+
+## ✅ A família ancorada do guard está VIVA, e o baseline rastreado NÃO tolera nada — doze braços medidos em 30/11/2026
+
+Medido porque o `validator_credential_guard_integrity` nunca imprimiu nada aqui e **ninguém havia
+medido se ele está vivo** — silêncio tem duas causas, e esta casa já pagou três vezes por ler uma
+como a outra. Binário **11.9.1 da árvore**, fixtures em scratchpad, veredito lido pelas **linhas**
+e nunca pelo `rc`.
+
+🔴 **Primeira correção à premissa que me fez abrir isto: não é uma regra, é uma FAMÍLIA de seis, e
+ela não veio com o #363** — o arquivo cita a `ROADMAP-2026-08-12`. O conjunto se deriva do
+`credentialGuardAnchoredRules`, nunca desta lista:
+
+```
+credential_guard_hook_resolvable    credential_guard_script_integrity    credential_guard_mode_downgrade
+git_branch_guard_hook_resolvable    git_branch_guard_script_integrity    guard_wiring_removed
+```
+
+A `guard_wiring_removed` já tinha contra-braço medido em 10/10 (quatro sondas, seção própria acima).
+
+### As duas premissas desta árvore são DIFERENTES, e é isso que desenha o contra-braço
+
+```
+scripts/trackfw-credential-guard.sh   EXISTE  19 linhas   }  script_integrity cala por CONTEUDO
+scripts/trackfw-git-branch-guard.sh   EXISTE  13 linhas   }  igual ao template -> medivel
+credential_guard: no trackfw.yaml, disco e HEAD   AUSENTE  -> mode_downgrade cala por falta de ANCORA
+```
+
+### Escopo de projeto: o par `*_script_integrity` acusa, e atribui certo
+
+| braço | linha de veredito | o que a regra disse |
+|---|---|---|
+| BASE, fixture intacta | `2 warning(s)` | **0 menções** — o nosso caso |
+| T1, credential adulterado por `sed` | `3 warning(s)` | `scripts/trackfw-credential-guard.sh content diverges from the template` |
+| T2, git-branch adulterado, credential **intacto** | `3 warning(s)` | o do git-branch, **e só ele** |
+| A, credential **ausente** | `2 warning(s)` | 0 menções — e 🔴 **ninguém mais falou** |
+| B, **diretório** no lugar do arquivo | `3 warning(s)` | `could not be read` — e o validate **não abortou** |
+| controle, os dois restaurados | `2 warning(s)` | 0 |
+
+`rc=0` nos seis: é **aviso**, não violação — o script não carrega marca de versão, então a regra não
+pode distinguir defasagem legítima de adulteração, e o comentário do código diz isso.
+
+### Escopo global: quatro braços, com o `HOME` controlado SÓ no processo da sonda
+
+| braço | `global scope` na saída |
+|---|---|
+| G0, home da sonda sem `~/.trackfw/scripts` | 0 |
+| G1, com os dois scripts globais **reais** copiados | 0 — **indistinguível de G0** |
+| G2, o credential global adulterado | `(global scope) content diverges` |
+| G3, **diretório** no lugar do git-branch global | `(global scope) could not be read` |
+
+🔴 **G1 e G2 juntos são o discriminante**: G0 e G1 sozinhos seriam cegueira, porque ausência e
+conteúdo-igual calam do mesmo jeito. O caminho na mensagem de G2/G3 é a marca de que a sonda chegou
+ao código. O `~/.trackfw/scripts` real foi conferido por hash depois e **não** foi tocado.
+
+### `mode_downgrade`: cinco braços, e aqui a severidade é ERRO
+
+Âncora construída em fixture pela rota governada — `git init -b chore/...` e **`trackfw commit`**,
+que no passo 3 permite branch que não é `feat/fix/refactor`. 🔴 **O hook não foi contornado**: quem
+roda o `git commit` é o binário, que é exatamente para isso que o comando existe.
+
+| braço | rc | o que disse |
+|---|---|---|
+| M0, disco em `block` = HEAD | 0 | 0 menções |
+| M1, disco em `warn` | **1** | `✗ ... does not resolve to block` |
+| M2, a seção removida do disco | **1** | a mesma |
+| M3, `trackfw.yaml` apagado | **1** | a mesma — o código diz que isto **é** o downgrade |
+| M4, **diretório** no lugar do arquivo | **1** | `could not be read` (texto fixo, próprio) |
+| M5, de volta a `block` | 0 | 0 — controle negativo |
+
+**`✗` com `rc=1`**, contra o `⚠` com `rc=0` do `script_integrity`: é a assimetria que a
+`ADR-2026-08-12` decide de propósito, agora medida nas duas pontas.
+
+### 🔴 Achado 1 — os dois `.sh` são ÓRFÃOS da cerca, então o silêncio deles não fala dela
+
+```
+.claude/settings.json   referencia o .sh: 0   ·   chama `trackfw guard`: 8 linha(s)
+.codex/hooks.json       referencia o .sh: 0   ·   5
+.gemini/settings.json   referencia o .sh: 0   ·   7
+```
+
+Desde o #527 o hook chama o **subcomando Go resolvido no PATH**. Então `script_integrity` silencioso
+aqui **não diz que a cerca está íntegra** — diz que um arquivo que ninguém invoca casa com o
+template. Mesma família de *silêncio não é ausência de exposição*.
+
+**E é isso que explica o braço A.** O comentário do código afirma que a ausência do script *"é
+trabalho da `credential_guard_hook_resolvable`, não desta regra"*; com o `.claude/settings.json`
+copiado para a fixture — prova de leitura: o `write_scope_not_wired` sumiu, 2 → 1 aviso — e o `.sh`
+removido, **nenhuma das duas falou**. Nesta configuração a ausência não é trabalho de ninguém,
+porque nada referencia o arquivo. A afirmação do contrato está **larga**, não errada.
+
+### 🔴 Achado 2 — `mode_downgrade` é INERTE nesta árvore, por construção
+
+```
+credential_guard: no disco e em HEAD                  AUSENTE
+git log --all -S'credential_guard:' -- trackfw.yaml   0 commit(s) em TODO o acervo
+```
+
+`headMode != "block"` retorna antes de olhar o disco, e o comentário do código é explícito: esse
+silêncio é *"no anchor to detect a downgrade from, not nothing wrong"*. O modo do projeto resolve
+pelo default da variante (`warn`), e o `block` da cerca viva vem do `~/.claude/settings.json`, que
+passa `--global` em 2 linhas, com **o mais estrito ganhando** (`block > warn`,
+`internal/guard/credential.go:1518`, asserção em `credential_nested_mode_test.go:37`).
+
+🔴 **Declarado: essa última frase é LEITURA DE CÓDIGO, não efeito.** Não medi a resolução de modo
+por sonda.
+
+**Candidata a ação, não conclusão:** declarar `credential_guard:` com `mode: block` no nosso
+`trackfw.yaml` daria **âncora** à regra e poria o hook de projeto em `block`. **Não foi feito** —
+muda comportamento de cerca, e isso é alçada do usuário.
+
+### 🔴 Achado 3 — a nota do `hades-tf` de 06/09 estava declarada ABERTA, e os três achados dela fecharam
+
+Ela termina com instrução direta: *"if this REQ reopens again, check whether a follow-up ML fixed
+the `*_script_integrity` family before re-auditing anything else. If not fixed, this is still
+open."* A resposta:
+
+| o achado dela, 06/09 | hoje |
+|---|---|
+| Go projeto: `fmt.Errorf` **abortava o validate inteiro**, stdout não-JSON | **consertado** pelo ML-1C — medido no braço **B**: aviso, linha de veredito intacta, `rc=0` |
+| Go global: `return nil, nil` incondicional, fail-open **silencioso** | **consertado**, discriminante `os.IsNotExist` — medido no braço **G3** |
+| Python, `except OSError: return []` | **caducou com a v8** — `pypi/trackfw` não existe mais |
+| Node, o único que se comportava | caducou pela mesma razão |
+
+🔴 **A nota dela NÃO foi editada.** `.claude/agent-memory/hades-tf/` é dele (este arquivo tem 1
+commit no histórico do upstream), e escrever ali cria divergência que todo sync paga — é a decisão
+já registrada neste arquivo sobre aquele diretório. O registro é aqui.
+
+### 🔴 Achado 4 — o `.trackfw-baseline.json` é RASTREADO contra o que o `.gitignore` declara, e não tolera NADA
+
+```
+.gitignore, linha 16     .trackfw-baseline.json     "# trackfw: baseline local ... (nao versionado)"
+em upstream/main         NAO EXISTE        <- lá a premissa do codigo VALE
+aqui                     RASTREADO, desde 916176a2 (29/08/2026 01:01, a migracao da 7.3.0)
+```
+
+O carve-out do `filterBaselineTagged` se justifica, no próprio comentário, por o baseline ser
+*"gitignore'd (never versioned), so there is no origin/main copy to compare against"* — premissa
+**falsa aqui** e verdadeira lá. `.gitignore` não desrastreia o que já entrou no índice.
+
+E o conteúdo é inerte **duas vezes**:
+
+```
+violations  15 de 15 sao do par *_hook_resolvable, que ESTA no carve-out  -> nao podem tolerar nada
+            e as 15 apontam para C:\Indieexpert\... , o caminho de 29/08
+warnings     2, de "adr ... is not referenced by any REQ"
+             hoje referenciados por 2 e 21 REQ(s) -> o aviso nem dispara
+```
+
+**Medido por efeito em worktree**, com o baseline movido de lado **só lá**:
+
+```
+COM o baseline   rc=0   4 warning(s)
+SEM o baseline   rc=0   4 warning(s)
+diff das duas saidas    IDENTICAS
+```
+
+🔴 **Então o `0 violações · 4 avisos` que este arquivo cita o tempo todo é SAÚDE, não tolerância** —
+e deixou de ser suposição. Era pergunta da família *verde sem denominador*, respondida pelo caminho
+mais forte que havia.
+
+### Limites declarados
+
+- **O par `*_hook_resolvable` não foi medido.** A premissa dele é o **arquivo de hook**, não o
+  `.sh` — os braços A e C2 mostram que mexer no `.sh` não o acorda. Medi-lo pede adulterar a fiação
+  numa fixture, que é trabalho próprio.
+- **`block > warn`** é leitura de código e de asserção de teste, nunca efeito.
+- **Uma máquina, um binário** (11.9.1 da árvore). Nada foi medido com o binário do PATH.
+
+### O derivável, para quando isto envelhecer
+
+```bash
+git log --all -S'credential_guard:' --oneline -- trackfw.yaml | wc -l
+git ls-files --error-unmatch .trackfw-baseline.json
+```
+
+**0 na primeira = `mode_downgrade` inerte aqui**; ≥ 1 quer dizer que apareceu âncora e a regra passa
+a poder disparar. **Rastreado na segunda = a premissa do carve-out é falsa aqui**; o dia em que ela
+sair do índice, o texto do upstream volta a valer sem emenda.
+
+**Higiene, conferida por efeito:** fixtures em scratchpad e mutadas **por programa**; `HOME`
+controlado só no processo da sonda, com o `~/.trackfw/scripts` real conferido por hash depois; árvore
+viva limpa e `validate` nos mesmos 4 avisos ao fim; worktree removido **sem `--force`** — e ele
+**recusou** sair até eu limpar os dois arquivos de saída que eu mesmo havia escrito lá dentro, que é
+a recusa certa.
+
+---
