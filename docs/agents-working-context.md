@@ -39080,3 +39080,67 @@ limite estourado. **Sinal plausível que responde outra pergunta** — e o discr
 chamada a `rate_limit`, não a leitura do aviso.
 
 ---
+
+## 2026-11-30 (manhã) — o #365 mesclou, e a família ancorada do guard saiu do "nunca medido"
+
+O [#365](https://github.com/lourivalgarciajunior/trackfw/pull/365) mesclou às **08:30** (commit
+`774b98b4`), com a derivação lida em chamada própria antes do merge: **28 linhas / 26 nomes = 2
+duplicatas** (`gates-locais` e `gates-windows`, um workflow em dois eventos), 28 de 28 `pass`, head
+do PR igual ao local, os seis runs em `attempt=1`. Branch apagada pelo `trackfw branch prune`
+(dry-run lido antes), `validate` de volta aos 4 avisos.
+
+🔴 **Quarta medição de que o TOTAL de linhas não se compara entre corridas.** Aqui o
+`parity-falsify-shard` rodou **expandido** (4 nomes), e o total foi a 28; em 06/11 foram 26/24 com a
+matriz executada, e em 19/11 o mesmo head deu 24 e 27. **A subtração sobreviveu às quatro**, porque
+shard tem nome distinto e não entra como duplicata.
+
+E a sétima varredura seguida do upstream (08:29) deu o mesmo retrato: tip em `428f6a12`, de 27/11
+11:36 — **~69 h parado** —, 0 PR aberto, cemitério 0. 🔴 **Primeiro uso real do `--sem-api`** que
+acabou de mesclar: ele acertou o veredito **sem gastar chamada** e **declarou a própria cegueira** em
+linha própria, concordando com a leitura completa nos braços compartilhados.
+
+### Com a fila vazia, o usuário escolheu o contra-braço do guard de integridade
+
+A pergunta era honesta: o `validator_credential_guard_integrity` nunca imprimiu nada aqui, e
+**ninguém havia medido se ele está vivo**. A seção do `CLAUDE.md` carrega os doze braços; o que o
+handoff guarda é o que não se deriva deles.
+
+🔴 **Duas premissas minhas caíram antes do primeiro braço.** Não é uma regra, é **família de seis**
+(o `credentialGuardAnchoredRules`), e ela **não veio com o #363** — o arquivo cita a
+`ROADMAP-2026-08-12`. Quem corrigiu as duas foi a leitura do código, não medição: abrir uma sonda
+sobre "a regra do #363" teria medido a coisa errada com confiança.
+
+### O que o trabalho achou e que não estava na pergunta
+
+- **Os dois `.sh` de guard são órfãos da cerca** — 0 de 3 arquivos de hook os referenciam, e os três
+  chamam `trackfw guard` (8 · 5 · 7 linhas), que é o subcomando Go desde o #527. Então
+  `script_integrity` silencioso **não fala da cerca**.
+- **O `mode_downgrade` é inerte aqui por construção**: nenhum commit do acervo põe `credential_guard:`
+  no `trackfw.yaml`, logo não há âncora. O `block` da cerca viva vem do `--global` do
+  `~/.claude/settings.json`, com o mais estrito ganhando.
+- **A nota do `hades-tf` de 06/09 pedia exatamente esta conferência** e estava declarada aberta. Os
+  três achados dela fecharam: dois consertados pelo ML-1C (medidos por efeito nos braços B e G3) e um
+  caducado com a v8, junto do runtime Python. **Não editei a nota dele** — aquele diretório é dele, e
+  escrever ali cria divergência que todo sync paga.
+- 🔴 **O `0 violações · 4 avisos` que este repositório cita o tempo todo é SAÚDE, não tolerância.** O
+  `.trackfw-baseline.json` está **rastreado** contra o que o `.gitignore` compartilhado declara, desde
+  a migração de 29/08 — e as 15 violações dele são todas do par `*_hook_resolvable`, que o carve-out
+  exclui, apontando para `C:\Indieexpert\...`; os 2 avisos são de ADRs hoje referenciados por 2 e 21
+  REQs. Medido em worktree: saída **idêntica** com e sem o arquivo.
+
+### O que FICOU em aberto, declarado em vez de esquecido
+
+- **O par `*_hook_resolvable` não foi medido.** A premissa dele é o arquivo de hook, não o `.sh`, e
+  medi-lo pede adulterar a fiação numa fixture — trabalho próprio, não um braço a mais deste.
+- **`block > warn`** é leitura de código e asserção de teste, não efeito.
+- **Declarar `mode: block` no nosso `trackfw.yaml`** daria âncora à regra e poria o hook de projeto em
+  `block`. Não foi feito: muda comportamento de cerca, e é alçada do usuário.
+
+### A ferramenta recusando sair foi o melhor momento do dia
+
+O `git worktree remove` **negou** a remoção enquanto sobravam dois arquivos de saída que eu mesmo
+havia escrito lá dentro. A saída não foi `--force`: foi limpar a causa. É a mesma forma do
+`upstream-sync.sh` abortando em 10/10 sobre uma mudança de governança que ele não sabia explicar —
+instrumento que recusa é instrumento.
+
+---
