@@ -39,7 +39,7 @@ devolve `done` pela REQ errada.
 > Dependencies: none. Blocks all implementation.
 
 ### ML-0A — Threat model for this roadmap
-**Status:** ⬜ Pending
+**Status:** ✅ Done
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`, `scripts/vigia-do-upstream.sh`
 **Actions:**
 1. **Completude da enumeração** — o carimbo `A BOLA E NOSSA` e a conclusão sobre "de quem é a vez"
@@ -54,15 +54,117 @@ devolve `done` pela REQ errada.
    `A BOLA E DELE`, que o predicado também não sustenta).
 4. **Residual declarado** — o que este desenho aceita não cobrir.
 **Acceptance criteria:**
-- [ ] As quatro seções acima respondidas com evidência medida, não afirmação de uma linha
-- [ ] A varredura do literal é por `git grep`, com o denominador impresso
-- [ ] Nenhuma linha de implementação escrita neste ML
+- [x] As quatro seções acima respondidas com evidência medida, não afirmação de uma linha
+- [x] A varredura do literal é por `git grep`, com o denominador impresso
+- [x] Nenhuma linha de implementação escrita neste ML
+
+#### Resultado do ML-0A, medido em 30/11/2026 entre 12:10 e 12:40 local
+
+**Ação 1 — a enumeração está FECHADA, e o denominador é 1 arquivo.** Varrido todo o conteúdo
+rastreado por `git grep`, com quatro literais e não só um:
+
+```
+A BOLA E NOSSA        4 arquivo(s)  — 3 sao a propria governanca deste trabalho (prosa)
+                                       1 e o script:  scripts/leitura-avulsa-do-upstream.sh
+sitios no script      L46 (propriedade 4) · L215 · L226 · L228 · L230 · L231 · L234
+scripts/vigia-do-upstream.sh            0  <- o daemon NAO conclui posse
+docs/agents-working-context.md          0
+CLAUDE.md · check-vigia-forma.sh        0 · 0
+```
+
+🔴 **Os três arquivos de prosa são da família do ruído permanente**, e é por isso que o gate da
+Wave 1 grepa **só o script**: um gate que procurasse o literal no repositório inteiro ficaria
+vermelho para sempre, porque o registro histórico cita a string — o defeito que levamos ao upstream
+na [#530](https://github.com/kgsaran/trackfw/issues/530) e que o
+`check-contorno-dos-shims-caducou.sh` já pagou aqui.
+
+**Ação 2 — modelo de ameaça: TRÊS candidatos, e o terceiro foi medido e não estava previsto.**
+
+| # | quem esvazia esta Wave 0 sem quebrar regra escrita | estado |
+|---|---|---|
+| T1 | `upstream/main` **velho** no checkout: o braço deriva `backlog` de uma ref que já mudou. O D5 cobre **ausência**, não **defasagem** | mitigação para o ML-1B: o braço 1 já lê o tip do **remoto** por `git ls-remote`; comparar com o local e **dizer** quando divergem |
+| T2 | `nenhuma REQ dele cita` por **falha de leitura** em vez de ausência real | mitigação: `git grep` sai **1** para "não casou" e **≥2** para erro — distinguir os dois, nunca tratar não-zero como ausência. É a família do `grep -c` que sai 1 com zero correspondências |
+| T3 | 🔴 **o `roadmap_gate_coverage` NÃO fala sobre este documento**, logo o bloco de gates da Wave 0 **não é guardado pelo `validate`** — só pelo `trackfw barrier` | medido em 8 braços, **não isolado**; ver abaixo |
+
+**O T3, medido — e é o que torna este ML mais que cerimônia:**
+
+```
+BRACO 3   cabecalho trocado por `## Modelo de ameaca`          rc=1  roadmap_wave0_required ACUSA
+BRACO 6   cabecalho EXATO `## Wave 0`                          rc=1  a MESMA regra acusa
+  -> o laco da regra ALCANCA o nosso arquivo, e `HasWave0` exige a forma do template
+
+BRACO 2   cercas do gate removidas, MLs todos pendentes        silencio   (esperado: ML-4D)
+BRACO 4   cercas removidas + 1 ML nao-pendente (grafia EN)     silencio
+BRACO 5   o mesmo, grafia PT (`🔄 Em andamento`)                silencio
+BRACO 7   bloco trocado pela forma `Malformed` DO PRODUTO
+          (`**Gates da wave:**` + prosa em blockquote)         silencio
+BRACO 8   o mesmo, com os QUATRO MLs nao-pendentes             silencio
+BRACO 1   arvore REAL, bloco real, ML-0A nao-pendente          silencio  rc=0 · 4 avisos
+```
+
+🔴 **O corpo do braço 7 é exatamente o caso que o teste do produto afirma ser `Wave0GateMalformed`**
+(`internal/roadmapdoc/wave0_gate_cause_test.go`, caso *"marcador sem cerca antes do proximo
+heading"*). Em isolamento ele acusa; dentro de um roadmap completo, cala. **Candidato não
+isolado:** a fronteira da onda, ou a cerca de uma onda **posterior** satisfazendo a Wave 0 — este
+documento tem bloco de gates em três ondas.
+
+🔴 **Isto NÃO foi levado ao upstream, e a razão é regra desta casa:** achado em produto dele vira
+**issue**, nunca correção local — e issue sem isolamento é o que me custou o #497 e o #499.
+Isolar é trabalho próprio, e **não** é ML deste roadmap: a causa é outra (regra do produto dele, não
+o braço do nosso script), logo pelo teste da Regra Dura ela não cabe nesta REQ.
+
+🔴 **E a minha primeira sonda foi a ERRADA, pela sétima vez nesta casa.** Eu removi as cercas com
+`sed` deixando os comandos como **texto pelado**, e o `ParseGates` os leu como comandos — então o
+silêncio do braço 2 não dizia nada sobre cerca. O que separou foi ler o **predicado** no fonte
+(`hasAnyNonPendingML`, `Wave0GateDiagnosisDetail`) e o **caso do teste do produto**, não insistir na
+sonda. *Zero com sonda errada é cegueira.*
+
+**Ação 3 — alvos de falsificação nas duas direções, por sítio.**
+
+| sítio | regressão (o carimbo volta) | regressão CONTRÁRIA |
+|---|---|---|
+| L230 | o gate `grep -c 'A BOLA E NOSSA' … = 0` da Wave 1 pega | 🔴 **nada pega** `A BOLA E DELE`, que o predicado também não sustenta |
+| L226/L228 | — | `aguardando ele` é conclusão, e sobrevive à AC1 por não conter o literal |
+| L215/L234 | — | o denominador pode passar a contar posse outra vez com outro nome |
+
+🔴 **A direção contrária é a descoberta da ação 3**, e ela muda o gate: um gate que proíba **só** o
+literal de hoje é burlável trocando a palavra. O gate da Wave 1 ganha, no ML-1A, uma segunda linha
+que conta a **família** de literais de posse no script, derivada e não enumerada à mão.
+
+**Ação 4 — residual declarado.**
+
+- **Defasagem de ref (T1) fica mitigada, não fechada.** O braço dirá quando o local divergir do
+  remoto; não haverá `git fetch` automático — script que muda o estado que mede deixa de ser
+  medição, que é a razão de o `check-inherited-req.sh` não buscar sozinho.
+- **A convenção do acervo dele** (a REQ citar o número da issue) valeu em **6 de 6** em 30/11 e não
+  é garantia. O D6 cobre com `nenhuma REQ dele cita`.
+- **O T3 fica aberto e fora desta REQ**, nomeado acima, com o caminho de isolamento escrito.
+- **Nenhum gate guarda a direção contrária hoje.** O ML-1A fecha para a família de literais; um
+  sinônimo novo e não listado volta a passar, e o remédio é acrescentá-lo à família — nunca alargar
+  a regra, que é o precedente do `check-os-predicate-classification.sh`.
+
+#### O gate novo da Wave 0 declara o que afirma, e foi falsificado
+
+🔴 **Regra Dura de Reconciliação:** a quarta linha do gate afirma a **conclusão da ação 1** — que os
+sítios do literal vivem em **um só** arquivo de `scripts/`. Falsificada nas duas direções, e o
+limite medido:
+
+```
+escopo `-- scripts` (como escrito)   valor=1   test -le 1  ->  rc=0   passa
+o MESMO teste, escopo `-- .`         valor=4   test -le 1  ->  rc=1   DISCRIMINA
+arquivo NAO rastreado com o literal  valor=1                      <- invisivel
+```
+
+**Limite declarado:** o `git grep` só vê conteúdo **rastreado**, então sítio novo em arquivo não
+commitado passa — é o mesmo limite que o `check-os-predicate-classification.sh` já declara, e em CI
+não é limitação, porque lá tudo chega commitado.
 
 **Gates da wave:**
 ```bash
 bash -n scripts/leitura-avulsa-do-upstream.sh
 test "$(grep -c "^# ── [0-9]\." scripts/leitura-avulsa-do-upstream.sh)" = 5
 test "$(grep -c "^# custo:" scripts/leitura-avulsa-do-upstream.sh)" -ge 5
+test "$(git grep -l -F 'A BOLA E NOSSA' -- scripts | grep -c .)" -le 1
 ```
 
 ## Wave 1 — Implementation (derived from REQ criteria)
