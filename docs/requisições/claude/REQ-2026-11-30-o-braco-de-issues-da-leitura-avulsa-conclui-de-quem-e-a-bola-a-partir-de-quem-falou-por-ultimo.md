@@ -67,9 +67,14 @@ medição escrita**, nunca por presunção.
       `issue → REQ → roadmap` em `upstream/main`, e **nunca** grepando a issue em `docs/roadmaps`
       (D3). Falsificado com a `#707`: o caminho vetado devolve `done`, o caminho adotado devolve
       `backlog`.
-- [ ] **AC4** — O braço do estado declara `# custo: zero` no próprio arquivo e é executado pelo
-      `--sem-api` **por classe declarada**, nunca por lista de números (D4, e D1 da
-      `ADR-2026-11-29`).
+- [ ] **AC4** — A derivação do estado **não acrescenta chamada de API**: ela é `git grep`/`git show`
+      sobre `upstream/main`, e o número de invocações de `gh` é **o mesmo** antes e depois,
+      conferido por `gh` falso que delega e marca (D4).
+      > 🔴 **Emenda de 30/11, no ML-1B.** Esta AC exigia um braço próprio de `# custo: zero`
+      > executado pelo `--sem-api`. **Medido:** no modo barato o braço 3 é pulado e **não existe
+      > lista de issues**, logo um braço de estado ali seria vacuoso — sem entrada no único modo em
+      > que rodaria. A derivação passa a viver **dentro** do braço 3. A seleção por classe
+      > declarada (D1 da `ADR-2026-11-29`) continua intacta e não é revogada.
 - [ ] **AC5** — `upstream/main` ausente no checkout produz `N/A` nomeando `git fetch upstream`,
       conta para `problemas`, e o script sai **2** (D5). Falsificado nas duas direções.
 - [ ] **AC6** — Issue citada por **duas** REQs imprime as duas com os seus estados; issue citada

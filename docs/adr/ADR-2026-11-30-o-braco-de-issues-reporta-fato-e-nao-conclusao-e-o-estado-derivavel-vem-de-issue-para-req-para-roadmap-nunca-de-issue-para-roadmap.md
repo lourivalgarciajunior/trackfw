@@ -80,10 +80,25 @@ estado pelo roadmap **vinculado àquela REQ** — a chave `roadmap:` do frontmat
 casamento de slug. 🔴 **O caminho `issue → roadmap` está VETADO por medição**, não por preferência:
 ele devolveu `done` para uma issue cujo trabalho está em `backlog/`.
 
-**D4 — O braço do estado é de CUSTO ZERO e se declara como tal.** Ele lê `upstream/main` por
-`git grep` e `git show`, sem chamada de API, logo entra na classe que o `--sem-api` do D1 da
-`ADR-2026-11-29` executa. 🔴 **A classe se declara na linha `# custo:` do próprio braço**, nunca
-numa lista de números escrita à mão — é o D1 daquela ADR, que esta não revoga.
+**D4 — A derivação do estado não acrescenta chamada de API, e vive DENTRO do braço 3.** Ela lê
+`upstream/main` por `git grep` e `git show`, protocolo local, sem rede.
+
+> 🔴 **EMENDA de 30/11, escrita no ML-1B, porque a primeira redação deste D4 era FALSA.** Ela dizia
+> que a derivação seria um **braço próprio** de `# custo: zero` e que *"entra na classe que o
+> `--sem-api` do D1 da `ADR-2026-11-29` executa"*. **Medido por efeito, com `gh` falso no PATH:**
+>
+> ```
+> --sem-api   rc=0   chamadas de gh: 0
+>   braco 3 (nossas issues abertas): PULADO por --sem-api, custo nao-zero.
+>   linhas com "denominador: N issue(s)":  0      <- NAO HA lista de issues
+> ```
+>
+> A derivação precisa dos **números das issues**, e esses só existem depois da chamada que o braço 3
+> paga. Um braço de custo zero para ela seria **vacuoso no único modo em que rodaria** — zero com
+> sonda errada, agora construído de propósito por mim. A classe de custo continua sendo **por
+> braço**, derivada da linha `# custo:` (D1 da `ADR-2026-11-29`, que esta não revoga); o que muda é
+> que a derivação **não é um braço**: ela é parte do braço 3, e o ganho real é não custar chamada
+> **a mais** sobre a lista já paga.
 
 **D5 — Ref de upstream ausente é `N/A` nomeado, não ausência de vínculo.** Se `upstream/main` não
 estiver no checkout, o braço do estado imprime `N/A` dizendo que falta `git fetch upstream`, conta

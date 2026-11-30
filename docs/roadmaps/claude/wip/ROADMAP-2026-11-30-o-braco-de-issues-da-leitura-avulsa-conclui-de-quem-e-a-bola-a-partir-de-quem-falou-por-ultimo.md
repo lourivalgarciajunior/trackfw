@@ -26,7 +26,7 @@ devolve `done` pela REQ errada.
 - [ ] O ramo imprime autor, hora local e **idade em dias** (AC2)
 - [ ] O estado vem de `issue → REQ → roadmap`, e o caminho `issue → roadmap` fica vetado por
       medição, com a `#707` como contra-exemplo (AC3)
-- [ ] O braço novo é de custo zero, declarado por `# custo:`, e roda no `--sem-api` por classe (AC4)
+- [ ] A derivação não acrescenta chamada de API, provado por `gh` falso que delega e marca (AC4)
 - [ ] `upstream/main` ausente produz `N/A` nomeado e `rc=2` (AC5)
 - [ ] Duas REQs e nenhuma REQ são ramos distintos, os dois nomeados (AC6)
 - [ ] Falsificação por `gh`/`git` falsos que delegam e deixam marca, com denominador impresso (AC7)
@@ -268,14 +268,19 @@ que é a forma certa de qualquer modo — e a função é **extraída** do arqui
 sonda, porque reescrever mediria outra coisa.
 
 ### ML-1B — o estado derivável, por issue → REQ → roadmap
-**Status:** ⬜ Pending
+**Status:** 🔄 In progress
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. Para cada issue nossa aberta, procurar o número em `docs/req` de `upstream/main` por `git grep`.
 2. Para cada REQ encontrada, derivar o estado pelo roadmap **vinculado àquela REQ** — a chave
    `roadmap:` do frontmatter, com queda para casamento de slug quando a chave não existir.
 3. 🔴 **Não** grepar a issue em `docs/roadmaps`: o caminho está vetado por medição (D3).
-4. Declarar `# custo: zero` no braço e deixar o `--sem-api` selecioná-lo **pela classe** (D4).
+4. A derivação vive **dentro** do braço 3 e **não acrescenta chamada de API** — `git grep` e
+   `git show` sobre `upstream/main` (D4, emendado no próprio ML).
+   > 🔴 **A ação original pedia um braço próprio de `# custo: zero` rodando no `--sem-api`, e a
+   > medição a derrubou:** no modo barato o braço 3 é pulado e **não existe lista de issues**, logo
+   > o braço de estado seria **vacuoso no único modo em que rodaria** — zero com sonda errada,
+   > construído por mim de propósito. A ADR e a AC4 foram emendadas com a medição.
 5. `upstream/main` ausente → `N/A` nomeando `git fetch upstream`, conta para `problemas`, `rc=2`
    (D5).
 6. Duas REQs → as duas impressas com os seus estados; nenhuma REQ → `nenhuma REQ dele cita` (D6).
@@ -283,7 +288,8 @@ sonda, porque reescrever mediria outra coisa.
 - [ ] Com a `#707`, o braço imprime o estado `backlog` e nomeia a REQ que cita (AC3)
 - [ ] O caminho vetado, rodado à parte como contra-exemplo, devolve `done` — a prova de que o
       desenho óbvio estava errado, medida e escrita
-- [ ] `# custo: zero` presente, e o `--sem-api` roda o braço **sem** editar lista de números (AC4)
+- [ ] O número de invocações de `gh` é **o mesmo** antes e depois, por `gh` falso que delega e
+      marca — a derivação não acrescenta chamada (AC4, emendada)
 - [ ] Ref ausente → `N/A` nomeado + `rc=2`; ref presente → estado derivado. As duas direções (AC5)
 - [ ] Os ramos "duas REQs" e "nenhuma REQ" exercitados e distintos entre si e de `done` (AC6)
 - [ ] Zero chamada de API acrescentada, provado pela marca do `gh` falso
