@@ -171,7 +171,7 @@ test "$(git grep -l -F 'A BOLA E NOSSA' -- scripts | grep -c .)" -le 1
 > Dependencies: Wave 0.
 
 ### ML-1A — o veredito recua ao que o predicado sustenta
-**Status:** ⬜ Pending
+**Status:** 🔄 In progress
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. O ramo "outro autor falou por último" para de imprimir `A BOLA E NOSSA` e passa a imprimir o
