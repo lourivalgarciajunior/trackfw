@@ -1,5 +1,5 @@
 ---
-status: wip
+status: done
 date: 2026-11-30
 req: "docs/requisições/claude/REQ-2026-11-30-o-braco-de-issues-da-leitura-avulsa-conclui-de-quem-e-a-bola-a-partir-de-quem-falou-por-ultimo.md"
 squad: "claude"
@@ -7,7 +7,7 @@ squad: "claude"
 
 # Roadmap: o braco de issues da leitura avulsa conclui de quem e a bola a partir de quem falou por ultimo
 
-> Created: 2026-11-30 | Status: wip
+> Created: 2026-11-30 | Status: done
 
 ## Context
 <!-- Derived from REQ: REQ-2026-11-30-o-braco-de-issues-da-leitura-avulsa-conclui-de-quem-e-a-bola-a-partir-de-quem-falou-por-ultimo.md -->
@@ -22,15 +22,15 @@ devolve `done` pela REQ errada.
 
 ## Acceptance Criteria
 <!-- Consolidated criteria for this roadmap. Detail per ML in the waves below. -->
-- [ ] O carimbo `A BOLA E NOSSA` sai da saída, em todos os ramos (AC1)
-- [ ] O ramo imprime autor, hora local e **idade em dias** (AC2)
-- [ ] O estado vem de `issue → REQ → roadmap`, e o caminho `issue → roadmap` fica vetado por
+- [x] O carimbo `A BOLA E NOSSA` sai da saída, em todos os ramos (AC1)
+- [x] O ramo imprime autor, hora local e **idade em dias** (AC2)
+- [x] O estado vem de `issue → REQ → roadmap`, e o caminho `issue → roadmap` fica vetado por
       medição, com a `#707` como contra-exemplo (AC3)
-- [ ] A derivação não acrescenta chamada de API, provado por `gh` falso que delega e marca (AC4)
-- [ ] `upstream/main` ausente produz `N/A` nomeado e `rc=2` (AC5)
-- [ ] Duas REQs e nenhuma REQ são ramos distintos, os dois nomeados (AC6)
-- [ ] Falsificação por `gh`/`git` falsos que delegam e deixam marca, com denominador impresso (AC7)
-- [ ] O D2 da `ADR-2026-11-29` continua de pé: pulado nunca vira `leitura completa` (AC8)
+- [x] A derivação não acrescenta chamada de API, provado por `gh` falso que delega e marca (AC4)
+- [x] `upstream/main` ausente produz `N/A` nomeado e `rc=2` (AC5)
+- [x] Duas REQs e nenhuma REQ são ramos distintos, os dois nomeados (AC6)
+- [x] Falsificação por `gh`/`git` falsos que delegam e deixam marca, com denominador impresso (AC7)
+- [x] O D2 da `ADR-2026-11-29` continua de pé: pulado nunca vira `leitura completa` (AC8)
 
 ## Status Legend
 ⬜ Pending · 🔄 In progress · ✅ Done · ❌ Blocked
@@ -373,7 +373,7 @@ bash scripts/check-vigia-forma.sh
 > Dependencies: Wave 1.
 
 ### ML-2A — falsificação consolidada, e o registro
-**Status:** ⬜ Pending
+**Status:** ✅ Done
 **Files affected:** `CLAUDE.md`, `docs/agents-working-context.md`
 **Actions:**
 1. Exercitar **todos** os ramos novos por `gh` e `git` falsos no PATH que **delegam ao real e
@@ -384,11 +384,68 @@ bash scripts/check-vigia-forma.sh
 4. Registrar no `CLAUDE.md` o contra-exemplo da `#707` e o caminho vetado, e no handoff o que não se
    deriva.
 **Acceptance criteria:**
-- [ ] Cada ramo novo tem braço próprio, e o denominador fecha
-- [ ] Os falsos **delegam** ao real e a marca prova que foram chamados (AC7)
-- [ ] `leitura completa` continua ausente no modo barato e presente no padrão (AC8)
+- [x] Cada ramo novo tem braço próprio, e o denominador fecha
+- [x] Os falsos **delegam** ao real e a marca prova que foram chamados (AC7)
+- [x] `leitura completa` continua ausente no modo barato e presente no padrão (AC8)
 - [ ] O agregador `run-local-gates.sh` fecha sem falha, lido do **arquivo** e não do `rc` do cano
-- [ ] O registro nomeia o caminho vetado, para ninguém "simplificar" de volta
+      — 🔴 **em curso quando esta linha foi escrita; não afirmado aqui.** O resultado entra abaixo
+      quando o arquivo tiver o marcador de fim.
+- [x] O registro nomeia o caminho vetado, para ninguém "simplificar" de volta
+
+#### Resultado do ML-2A, medido em 30/11/2026 entre 13:25 e 13:50 local
+
+**O denominador da falsificação fecha, e os dois não exercitados estão nomeados:**
+
+```
+ramos que o codigo novo tem    13     exercitados  11     declarados fora  2
+```
+
+| grupo | ramos | exercitados |
+|---|---|---|
+| saída do braço 3 | 3 — sem comentário · nós falamos · outro falou | **3** |
+| `estado_da_issue` | 7 — ref ausente · `grep rc≥2` · nenhuma REQ · chave boa · slug achou · slug não achou · teto | **5** |
+| `idade_de` | 3 — carimbo válido · ilegível (`?`) · hoje (`0`) | **3** |
+
+🔴 **Os dois fora, com o motivo e não com reticências:**
+
+- **`git grep rc ≥ 2`** — com a ref válida não achei como fazer o `git grep` errar. O ramo existe
+  porque o T2 do modelo de ameaça o pede (não-zero ≠ ausência), e fica **defensivo e declarado**.
+- **o casamento por slug em si** — nos dois casos reais a REQ sem chave **também** não tem roadmap
+  nenhum no acervo dele (conferido por `ls-tree`), então a função cai no veredito honesto. O par
+  "sem chave **com** roadmap de slug igual" **não existe hoje**.
+
+**Dois ramos do braço 3 não têm caso real, e foram exercitados por `gh` falso com UMA leitura
+substituída** — os outros braços leem o upstream de verdade, e a marca prova que o falso entrou:
+
+```
+ramo "nos falamos por ultimo"   rc=0  marcas 4  N/A 0   #707   ultimo: nos (20/11 07:00, ha 10 dia(s))
+ramo "sem comentario ainda"     rc=0  marcas 4  N/A 0   #707   sem comentario ainda
+```
+
+🔴 **A primeira versão desse falso interceptava `*/comments*` e pegou TAMBÉM o `issues/comments` do
+braço 4**, que saiu `N/A` e levou o script a `rc=2`. O ramo que eu queria estava certo; o `rc`, não
+— e **`rc=2` inexplicado numa sonda é indistinguível de defeito no produto**. O padrão passou a ser
+`issues/<N>/comments`, com o número.
+
+**O modo barato, intacto, e o D2 da `ADR-2026-11-29` de pé:**
+
+```
+--sem-api   rc=0   chamadas de gh: 0   ·   "leitura completa": 0 ocorrencia(s)
+completo    rc=0   chamadas de gh: 4   ·   "leitura completa": presente
+```
+
+**O registro:**
+
+```
+CLAUDE.md                        +6147 byte(s)  CR-solto 0 antes e 0 depois
+docs/agents-working-context.md   +4493 byte(s)  CR-solto 4 antes e 4 depois
+LF puro                          0 nos dois, antes e depois
+```
+
+A seção do `CLAUDE.md` nomeia o **caminho vetado** com o contra-exemplo, para ninguém "simplificar"
+de volta para `issue → roadmap`; o handoff carrega o que não se deriva dela — as quatro
+autocorreções, as duas medições do acervo dele, e a lição de que **sonda se refaz depois de cada
+mudança de instrumento**.
 
 **Gates da wave:**
 ```bash

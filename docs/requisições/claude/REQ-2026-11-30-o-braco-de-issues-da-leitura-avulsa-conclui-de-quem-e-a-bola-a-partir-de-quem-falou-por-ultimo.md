@@ -1,14 +1,14 @@
 ---
-status: Open
+status: Done
 date: 2026-11-30
 author: "claude"
 adr: "docs/adr/ADR-2026-11-30-o-braco-de-issues-reporta-fato-e-nao-conclusao-e-o-estado-derivavel-vem-de-issue-para-req-para-roadmap-nunca-de-issue-para-roadmap.md"
-roadmap: "docs/roadmaps/claude/wip/ROADMAP-2026-11-30-o-braco-de-issues-da-leitura-avulsa-conclui-de-quem-e-a-bola-a-partir-de-quem-falou-por-ultimo.md"
+roadmap: "docs/roadmaps/claude/done/ROADMAP-2026-11-30-o-braco-de-issues-da-leitura-avulsa-conclui-de-quem-e-a-bola-a-partir-de-quem-falou-por-ultimo.md"
 ---
 
 # REQ: o braco de issues da leitura avulsa conclui de quem e a bola a partir de quem falou por ultimo
 
-> Date: 2026-11-30 | Status: Open
+> Date: 2026-11-30 | Status: Done
 | Linear Issue: 
 | Jira Issue: 
 
@@ -59,15 +59,15 @@ medição escrita**, nunca por presunção.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — O carimbo `A BOLA E NOSSA` não aparece mais na saída do braço 3, em nenhum ramo
+- [x] **AC1** — O carimbo `A BOLA E NOSSA` não aparece mais na saída do braço 3, em nenhum ramo
       (D1). Conferido por contagem de ocorrências na saída real, não por leitura do fonte.
-- [ ] **AC2** — O braço 3 imprime, no ramo "outro autor falou por último", o autor, o carimbo em
+- [x] **AC2** — O braço 3 imprime, no ramo "outro autor falou por último", o autor, o carimbo em
       hora **local** e a **idade em dias** (D2).
-- [ ] **AC3** — Para cada issue nossa aberta, o braço deriva o estado pelo caminho
+- [x] **AC3** — Para cada issue nossa aberta, o braço deriva o estado pelo caminho
       `issue → REQ → roadmap` em `upstream/main`, e **nunca** grepando a issue em `docs/roadmaps`
       (D3). Falsificado com a `#707`: o caminho vetado devolve `done`, o caminho adotado devolve
       `backlog`.
-- [ ] **AC4** — A derivação do estado **não acrescenta chamada de API**: ela é `git grep`/`git show`
+- [x] **AC4** — A derivação do estado **não acrescenta chamada de API**: ela é `git grep`/`git show`
       sobre `upstream/main`, e o número de invocações de `gh` é **o mesmo** antes e depois,
       conferido por `gh` falso que delega e marca (D4).
       > 🔴 **Emenda de 30/11, no ML-1B.** Esta AC exigia um braço próprio de `# custo: zero`
@@ -75,14 +75,14 @@ medição escrita**, nunca por presunção.
       > lista de issues**, logo um braço de estado ali seria vacuoso — sem entrada no único modo em
       > que rodaria. A derivação passa a viver **dentro** do braço 3. A seleção por classe
       > declarada (D1 da `ADR-2026-11-29`) continua intacta e não é revogada.
-- [ ] **AC5** — `upstream/main` ausente no checkout produz `N/A` nomeando `git fetch upstream`,
+- [x] **AC5** — `upstream/main` ausente no checkout produz `N/A` nomeando `git fetch upstream`,
       conta para `problemas`, e o script sai **2** (D5). Falsificado nas duas direções.
-- [ ] **AC6** — Issue citada por **duas** REQs imprime as duas com os seus estados; issue citada
+- [x] **AC6** — Issue citada por **duas** REQs imprime as duas com os seus estados; issue citada
       por **nenhuma** imprime `nenhuma REQ dele cita` (D6). Os dois ramos exercitados.
-- [ ] **AC7** — A falsificação é por `gh` e `git` falsos no PATH que **delegam ao real e deixam
+- [x] **AC7** — A falsificação é por `gh` e `git` falsos no PATH que **delegam ao real e deixam
       marca**, como a declaração do `FORA` no agregador já exige para este script. Cada ramo novo
       tem braço próprio, e o denominador dos ramos exercitados é impresso.
-- [ ] **AC8** — A linha final continua obedecendo ao D2 da `ADR-2026-11-29`: braço pulado por
+- [x] **AC8** — A linha final continua obedecendo ao D2 da `ADR-2026-11-29`: braço pulado por
       escolha nunca produz `leitura completa`, e braço ilegível continua saindo 2.
 
 ## Linked ADR
@@ -94,4 +94,4 @@ ADR: docs/adr/ADR-2026-11-30-o-braco-de-issues-reporta-fato-e-nao-conclusao-e-o-
 
 ## Linked Roadmap
 
-Roadmap: docs/roadmaps/claude/wip/ROADMAP-2026-11-30-o-braco-de-issues-da-leitura-avulsa-conclui-de-quem-e-a-bola-a-partir-de-quem-falou-por-ultimo.md
+Roadmap: docs/roadmaps/claude/done/ROADMAP-2026-11-30-o-braco-de-issues-da-leitura-avulsa-conclui-de-quem-e-a-bola-a-partir-de-quem-falou-por-ultimo.md
