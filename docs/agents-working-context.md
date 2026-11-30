@@ -39144,3 +39144,76 @@ havia escrito lá dentro. A saída não foi `--force`: foi limpar a causa. É a 
 instrumento que recusa é instrumento.
 
 ---
+
+## 2026-11-30 (tarde) — o #366 mesclou, e o carimbo "A BOLA É NOSSA" saiu por caso real
+
+O [#366](https://github.com/lourivalgarciajunior/trackfw/pull/366) mesclou às **12:02** (merge
+`14d987d6`), com a derivação lida em chamada própria antes: **27 linhas / 25 nomes = 2 duplicatas**,
+26 `pass` + 1 `skipping` (o `shim-byte-identity`, dispensado pelo `classify` do #669 por diff
+inerte), head igual ao local, os seis runs em `attempt=1`. Branch limpa pelo `trackfw branch prune`.
+
+🔴 **Quinta medição de que o total de linhas não se compara entre corridas** — aqui o
+`parity-falsify-shard` rodou **expandido** (4 nomes) e o total foi a 27; em 06/11 foram 26/24, em
+19/11 o mesmo head deu 24 e 27, e no #365 deu 28/26. **A subtração sobreviveu às cinco.**
+
+### A varredura de rotina achou um defeito no nosso próprio instrumento
+
+O `leitura-avulsa-do-upstream.sh` carimbou `A BOLA E NOSSA, leia` na #707, e o comentário dele
+terminava numa **condicional** cuja condição não se cumpriu. O que o handoff guarda, porque não se
+deriva da seção do `CLAUDE.md`:
+
+🔴 **A pergunta que abriu isto não era sobre o script.** Era a varredura de *"o que podemos fazer
+agora?"*, e o braço de issues respondeu *"a bola é nossa, leia a #707"*. Ler a issue é que mostrou a
+condicional. **O instrumento não falhou em ler — falhou em concluir**, e isso só aparece quando
+alguém confere o que ele afirma.
+
+### Quatro autocorreções, e as quatro vieram de medição
+
+| o que eu afirmei | o que caiu |
+|---|---|
+| *"é a regra do #363"* | é **família de seis** (`credentialGuardAnchoredRules`), e vem da `ROADMAP-2026-08-12` |
+| a família de literais seria *"derivada"* | **sinônimo não se deriva** — é lista declarada, e o residual diz o custo |
+| o braço do estado roda no `--sem-api` (D4 da ADR) | lá o braço 3 é **pulado** e não há lista de issues: seria **vacuoso** |
+| a sonda do slug usava a `#216` | o **teto que eu mesmo pus** escondeu o ramo (REQ sem chave na posição 5) |
+
+🔴 **A terceira é a mais instrutiva, porque eu a escrevi na ADR e só medi depois.** Um braço de
+custo zero para o estado seria vacuoso **no único modo em que rodaria** — zero com sonda errada,
+construído de propósito por mim. A ADR, a AC4 e a ação do ML foram emendadas **com a medição ao
+lado**, em vez de reescritas em silêncio.
+
+### Duas medições do acervo dele que decidiram o desenho, e não se derivam do código
+
+```
+chave `roadmap:` VELHA (aponta para arquivo inexistente)   0 de 271
+REQ sem chave util                                        19 de 293
+```
+
+A primeira diz que a queda por slug **não tem caso de chave velha** hoje; a segunda diz que ela
+**tem** caso por chave ausente. Sem as duas, a queda pareceria zelo defensivo — e teria sido cortada
+por "simplificação" na próxima leitura.
+
+### O que ficou em aberto, declarado em vez de esquecido
+
+- 🔴 **O `roadmap_gate_coverage` do upstream não fala sobre o nosso roadmap**, em oito braços, e o
+  teste unitário dele afirma que o mesmo corpo de gate é `Malformed`. **Não isolei**, então não virou
+  issue — o caminho de isolamento está no ML-0A. Consequência: o bloco de gates da Wave 0 é guardado
+  pelo `barrier`, não pelo `validate`.
+- **O ramo `git grep rc ≥ 2`** do `estado_da_issue` não foi exercitado: com a ref válida não achei
+  como fazer o `git grep` errar. Fica defensivo e declarado.
+- **O casamento por slug em si** não foi exercitado — nos dois casos reais a REQ sem chave também
+  não tem roadmap nenhum, então a função cai no veredito honesto.
+- **A condição do #707 continua do lado dele**: a oferta do braço R-6 do OpenCode só é acionada
+  *"quando essa REQ entrar em execução"*, e o roadmap dela segue em `backlog/`. **Nada nosso a
+  fazer** — e agora a varredura diz isso sozinha, em vez de mandar ler.
+
+### O instrumento que mudou o que a sonda via
+
+O teto de 3 REQs por issue nasceu de medição (a `#216` é citada por **quinze**, e a linha passava de
+1500 caracteres). Ele **escondeu** o ramo que a sonda do slug exercitava, porque a REQ sem chave está
+na posição 5. A sonda passou para a `#217`, que tem três e cabe.
+
+🔴 **A lição de forma: sonda se refaz DEPOIS de cada mudança de instrumento, não antes.** É a mesma
+família do controle raso — o arranjo que valia antes da mudança pode deixar de medir o que se queria,
+e nada avisa.
+
+---

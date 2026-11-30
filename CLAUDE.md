@@ -5882,3 +5882,117 @@ viva limpa e `validate` nos mesmos 4 avisos ao fim; worktree removido **sem `--f
 a recusa certa.
 
 ---
+
+## 🔴 "A BOLA É NOSSA" media quem falou por último — e o estado derivável NÃO vem de issue → roadmap
+
+Medido em 30/11/2026 às 12:10, na varredura de rotina do upstream. O braço 3 do
+`scripts/leitura-avulsa-do-upstream.sh` carimbava, desde 09/11:
+
+```
+#N   🔴 ultimo: kgsaran (25/11 08:04)  -> A BOLA E NOSSA, leia
+```
+
+🔴 **O predicado mede *quem falou por último*; o carimbo afirma *de quem é a vez*.** São perguntas
+diferentes, e naquele dia a diferença apareceu com caso real: a
+[#707](https://github.com/kgsaran/trackfw/issues/707) levou o carimbo, e o comentário dele de 25/11
+08:04 termina numa **condicional** — *"quando essa REQ entrar em execução, vamos aceitar a sua
+oferta do OpenCode"*. A condição não se cumpriu, e isso é derivável:
+
+```
+REQ-2026-11-24-...multiedit... (dele)   o roadmap dela esta em  docs/roadmaps/backlog/
+```
+
+**Nenhuma ação nossa, e o instrumento mandou ler.** É o mesmo custo que criou o arquivo, pela ponta
+oposta: em 09/11 a varredura à mão dizia *"nada novo"* havendo resposta esperando desde 08/11.
+
+### 🔴 O caminho óbvio para derivar o estado está VETADO — e o veto é medição
+
+A hipótese natural é grepar o número da issue nos **roadmaps** dele. Medido no mesmo acervo, no
+mesmo minuto:
+
+```
+numero da issue citado em docs/ dele          6 de 6   -> o sinal EXISTE
+para a #707:
+  grep '#707' em docs/roadmaps/               done/ROADMAP-2026-11-24-teste-de-orcamento-...
+                                              REQ OUTRA, estado `done`           <- FALSO
+  backlog/ROADMAP-...multiedit... cita        0 ocorrencia(s) — e ZERO issue
+  docs/req/REQ-2026-11-24-...multiedit... cita  SIM                 <- o vinculo real
+```
+
+🔴 **O roadmap que importa não cita a issue, e um roadmap de outra REQ cita.** O grep direto devolve
+`done` para trabalho em `backlog/` — veredito **tranquilizador e errado**, que é a pior forma de
+errado porque não convida a conferir. O vínculo que o acervo dele mantém é **issue → REQ**, e o
+estado mora no **roadmap daquela REQ**.
+
+**O que o braço imprime hoje:**
+
+```
+    #707   ultimo: kgsaran (25/11 08:04, ha 5 dia(s))
+           trabalho no acervo dele: backlog em REQ-2026-11-24-guard-de-write-scope-...
+```
+
+A idade em dias entra porque é **derivável** e é o que tria; o carimbo de posse saiu, nos **três**
+ramos — inclusive no que dizia `aguardando ele` quando **nós** falávamos por último, que também é
+conclusão. Custo: **zero** chamada de API a mais (4 antes, 4 depois, provado por `gh` falso que
+delega e marca). Decidido na `ADR-2026-11-30`.
+
+### 🔴 O `roadmap_gate_coverage` do upstream NÃO fala sobre o nosso roadmap — oito braços, não isolado
+
+Achado em passagem, ao medir se as regras de `wip/` alcançam o nosso formato. **Este foi o primeiro
+roadmap nosso a entrar em `wip/` desde o #500**, então o derivável daquela seção
+(`ls -1 docs/roadmaps/*/wip/*.md | wc -l`) saiu de **0 para 1** pela primeira vez.
+
+```
+BRACO 3   cabecalho trocado por outro texto        rc=1  roadmap_wave0_required ACUSA
+BRACO 6   cabecalho EXATO `## Wave 0`              rc=1  a MESMA regra acusa
+  -> o laco da regra ALCANCA o nosso arquivo, e `HasWave0` exige a forma do template
+
+BRACO 2   cercas do gate removidas, MLs pendentes        silencio  (ML-4D: scaffold)
+BRACO 4   cercas removidas + 1 ML nao-pendente (EN)      silencio
+BRACO 5   o mesmo, grafia PT (`🔄 Em andamento`)          silencio
+BRACO 7   bloco trocado pela forma `Malformed` DO PRODUTO silencio
+BRACO 8   o mesmo, com os QUATRO MLs nao-pendentes       silencio
+BRACO 1   arvore REAL, bloco real, ML nao-pendente       silencio  rc=0 · 4 avisos
+```
+
+🔴 **O corpo do braço 7 é exatamente o caso que o teste dele afirma ser `Wave0GateMalformed`**
+(`internal/roadmapdoc/wave0_gate_cause_test.go`, caso *"marcador sem cerca antes do proximo
+heading"*). Em isolamento acusa; dentro de um roadmap completo, cala. **Candidato não isolado:** a
+fronteira da onda, ou a cerca de uma onda **posterior** satisfazendo a Wave 0 — aquele documento tem
+bloco de gates em três ondas.
+
+**Consequência prática: o bloco de gates da Wave 0 não é guardado pelo `validate`** — quem o executa
+é o `trackfw barrier`. Um gate decorativo ali passaria com o `validate` verde.
+
+🔴 **Não foi levado ao upstream, e a razão é regra desta casa:** achado em produto dele vira
+**issue**, nunca correção local — e issue **sem isolamento** foi o que custou o #497 e o #499. O
+caminho de isolamento está escrito no ML-0A da `REQ-2026-11-30`.
+
+### 🔴 E a minha primeira sonda foi a ERRADA, pela sétima vez — `ParseGates` lê comando pelado
+
+Eu removi as cercas com `sed` deixando os comandos como **texto pelado**, e o `ParseGates` os leu
+como comandos — então o silêncio do braço 2 não dizia nada sobre cerca. O que separou foi ler o
+**predicado no fonte** (`hasAnyNonPendingML`, `Wave0GateDiagnosisDetail`) e o **caso do teste do
+produto**, não insistir na sonda.
+
+**E `hasAnyNonPendingML` é o portão que explica metade dos silêncios:** com **todos** os MLs em
+`⬜ Pending` o roadmap é "recém-criado" e as regras de gate devolvem `OK` qualquer que seja o bloco —
+desenho do ML-4D, REQ #392 dele. **A regra só morde depois que um ML sai de pendente.**
+
+### O derivável, para quando isto envelhecer
+
+```bash
+git grep -c 'A BOLA E NOSSA' -- scripts
+MSYS_NO_PATHCONV=1 git grep -l -F '#707' upstream/main -- docs/req
+```
+
+**0 na primeira = o carimbo continua fora.** A segunda nomeia a REQ dele que cita a issue; o estado
+sai do `roadmap:` daquela REQ — e **nunca** de grepar a issue em `docs/roadmaps`, que é o caminho
+vetado acima.
+
+🔴 **E a contagem de ocorrências no arquivo inteiro NÃO serve**: o script passou a **citar** o
+literal ao explicar por que ele saiu, então o gate filtra comentário. Medido: com o filtro `rc=0`,
+sem o filtro `rc=1`. É a família do ruído permanente da
+[#530](https://github.com/kgsaran/trackfw/issues/530), cometida aqui no mesmo ML que a nomeia.
+
+---

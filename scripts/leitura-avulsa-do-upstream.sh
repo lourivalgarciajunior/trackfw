@@ -37,14 +37,23 @@
 #   2. O BRACO QUE O DAEMON NAO DA A UMA SESSAO FRIA. O daemon relata o que
 #      MUDOU desde a base dele; sessao fria nao tem base. O que ela precisa e o
 #      ESTADO: quais das NOSSAS issues abertas tem o ultimo comentario de outra
-#      pessoa — ou seja, a bola esta com a gente. Isso nao se deriva de diff.
+#      pessoa, e ha quanto tempo. Isso nao se deriva de diff.
+#      🔴 E ele para AI: nao conclui de quem e a vez. Ate 30/11 esta propriedade
+#      dizia "— ou seja, a bola esta com a gente", e o braco carimbava
+#      `A BOLA E NOSSA, leia`. O predicado mede QUEM FALOU POR ULTIMO; a
+#      conclusao e outra pergunta. Medido na #707 em 30/11 as 12:10: o ultimo
+#      comentario era dele e terminava numa CONDICIONAL — "quando essa REQ
+#      entrar em execucao" —, a condicao nao se cumpriu (o roadmap da REQ dele
+#      esta em `backlog/`), e nao havia acao nossa. Ver a ADR-2026-11-30.
 #
 #   3. LEITURA QUE FALHOU NUNCA VIRA "NADA NOVO". Cada braco que nao puder ser
 #      lido imprime `N/A` NOMEANDO o motivo, e o script sai 2. Silencio com cara
 #      de verde foi o que custou o dia que originou este arquivo.
 #
-#   4. DENOMINADOR IMPRESSO. "Zero issues com a bola do nosso lado" so quer
-#      dizer algo ao lado de quantas issues nossas foram varridas.
+#   4. DENOMINADOR IMPRESSO, E O QUE ELE CONTA VAI ESCRITO. "Zero issues com
+#      fala dele por ultimo" so quer dizer algo ao lado de quantas issues
+#      nossas foram varridas — e so e lido certo se a linha disser o que o
+#      numerador conta, em vez de deixar o leitor supor.
 #
 #   5. BRACO PULADO POR ESCOLHA E UM TERCEIRO ESTADO, E NAO E `N/A`.
 #      (ADR-2026-11-29, D1 a D4.) O `--sem-api` roda so os bracos cuja CLASSE DE
@@ -108,6 +117,110 @@ pular() { PULADOS="$PULADOS $1"; echo "braco $1 ($2): PULADO por --sem-api, cust
 # hora local a partir de um instante ISO em UTC. Relato em local e regra desta
 # casa; repassar o sufixo Z poe tudo 3 h no futuro.
 local_de() { [ -n "${1:-}" ] && date -d "$1" '+%d/%m %H:%M' 2>/dev/null || echo "?"; }
+
+# Idade em dias de um carimbo ISO, como texto pronto para a saida.
+#
+# 🔴 Ela e DERIVAVEL e e o que tria: "ha 5 dia(s)" responde "isto esfriou?" sem
+# afirmar de quem e a vez, que e o predicado que este braco nao tem. (D2 da
+# ADR-2026-11-30.) Custo: zero — o carimbo ja vem na mesma resposta da API.
+#
+# 🔴 Carimbo ilegivel sai "?", NUNCA 0: "ha 0 dia(s)" afirmaria que a fala e de
+# hoje, que e justamente o engano que este ML existe para tirar. Mesma familia do
+# `local_de`, que ja devolve "?" em vez de inventar data.
+idade_de() {
+  [ -n "${1:-}" ] || { echo "?"; return; }
+  _t="$(date -d "$1" '+%s' 2>/dev/null)"
+  [ -n "$_t" ] || { echo "?"; return; }
+  _n="$(date '+%s' 2>/dev/null)"
+  [ -n "$_n" ] || { echo "?"; return; }
+  echo "$(( (_n - _t) / 86400 ))"
+}
+
+# O estado do trabalho de uma issue NOSSA, no acervo dele: issue -> REQ -> roadmap.
+#
+# 🔴 O caminho `issue -> roadmap` esta VETADO por medicao, nao por preferencia
+# (D3 da ADR-2026-11-30). Medido na #707 em 30/11:
+#
+#   grep '#707' em docs/roadmaps/      done/ROADMAP-...teste-de-orcamento   <- REQ OUTRA
+#   o roadmap que IMPORTA cita?        0 ocorrencia(s), e nenhuma issue
+#   docs/req/REQ-...multiedit... cita  SIM          <- o vinculo real, estado `backlog`
+#
+# O caminho obvio devolve "done" para trabalho em "backlog/": veredito
+# tranquilizador e errado, que e a pior forma de errado porque nao convida a
+# conferir.
+#
+# Custo: ZERO chamada de API — `git grep`, `git show` e `git cat-file` sao locais.
+# (D4, emendado: ela vive DENTRO do braco 3 porque depende dos numeros que ele paga.)
+#
+# 🔴 Os TRES `rc` do `git grep` sao separados, e isso e o T2 do modelo de ameaca:
+# 0 casou, 1 NAO casou, >=2 ERRO. Tratar nao-zero como ausencia faria falha de
+# leitura virar "nenhuma REQ cita" — silencio com cara de informacao.
+estado_da_issue() {
+  _n="$1"
+
+  # D5: ref ausente e N/A NOMEADO, nunca ausencia de vinculo. Derivar "nenhuma REQ
+  # cita" de uma ref que nao chegou seria a mesma cegueira que o
+  # check-inherited-req.sh recusa ao nao fazer fetch sozinho.
+  if ! git rev-parse --verify --quiet upstream/main >/dev/null 2>&1; then
+    echo "N/A: upstream/main nao esta no checkout — rode: git fetch upstream"
+    return 2
+  fi
+
+  _reqs="$(MSYS_NO_PATHCONV=1 git grep -l -F "#$_n" upstream/main -- docs/req 2>/dev/null)"
+  _rc=$?
+  if [ "$_rc" -ge 2 ]; then
+    echo "N/A: git grep saiu $_rc ao procurar a issue em docs/req"
+    return 2
+  fi
+  if [ "$_rc" -eq 1 ] || [ -z "$_reqs" ]; then
+    # D6: ausencia de vinculo e INFORMACAO, e nao a mesma coisa que `done`.
+    echo "nenhuma REQ dele cita"
+    return 0
+  fi
+
+  # D6: varias REQs saem com os seus estados — mas com TETO, e o teto foi medido.
+  #
+  # 🔴 Sem teto a saida vira parede de texto: medido em 30/11, a #216 do acervo
+  # dele e citada por QUINZE REQs, e a linha passava de 1500 caracteres. O teto
+  # mostra as 3 primeiras e DIZ quantas sao — o numero fica, que e a propriedade 4
+  # (denominador impresso) aplicada aqui. Nas nossas issues abertas o conjunto e
+  # de 1 a 2, entao o teto nunca morde o caso comum.
+  _n_reqs="$(printf '%s\n' "$_reqs" | grep -c .)"
+  _vistos=0
+  _saida=""
+  for _r in $_reqs; do
+    _vistos=$((_vistos+1))
+    if [ "$_vistos" -gt 3 ]; then
+      _saida="$_saida · (+$((_n_reqs - 3)) REQ(s) a mais, de $_n_reqs)"
+      break
+    fi
+    _rpath="${_r#upstream/main:}"
+    _rbase="${_rpath##*/}"
+    _corpo="$(MSYS_NO_PATHCONV=1 git show "upstream/main:$_rpath" 2>/dev/null)"
+    # a chave `roadmap:` do frontmatter e a fonte primaria do vinculo
+    _rm="$(printf '%s\n' "$_corpo" | sed -n 's/^roadmap:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' | head -1)"
+    _est="?"
+    if [ -n "$_rm" ] && MSYS_NO_PATHCONV=1 git cat-file -e "upstream/main:$_rm" 2>/dev/null; then
+      _est="$(printf '%s\n' "$_rm" | awk -F/ '{print $(NF-1)}')"
+    else
+      # 🔴 Queda para casamento de SLUG, e ela nao e zelo: a chave `roadmap:` e um
+      # retrato de onde o roadmap estava, e o CLAUDE.md desta casa registra
+      # `stale state path` como defeito real em REQ de template antigo. Chave que
+      # aponta para arquivo inexistente e chave velha, nao ausencia de roadmap.
+      _slug="${_rbase#REQ-}"; _slug="${_slug%.md}"
+      _cand="$(MSYS_NO_PATHCONV=1 git ls-tree -r --name-only upstream/main -- docs/roadmaps \
+        | grep -F "ROADMAP-$_slug.md" | head -1)"
+      if [ -n "$_cand" ]; then
+        _est="$(printf '%s\n' "$_cand" | awk -F/ '{print $(NF-1)}')  (por slug; a chave roadmap: esta velha)"
+      else
+        _est="sem roadmap que eu consiga resolver"
+      fi
+    fi
+    _saida="$_saida${_saida:+ · }$_est em ${_rbase%.md}"
+  done
+  echo "$_saida"
+  return 0
+}
 
 # 🔴 O sufixo de modo so sai quando o modo NAO e o padrao. Com `${MODO:+...}` ele
 # sairia SEMPRE — `MODO` esta sempre definido —, e isso quebraria o AC de a saida
@@ -202,7 +315,7 @@ echo
 # issue nossa aberta". Mesma familia do cano-mascara-exit-code, e eu a cometi
 # aqui antes de falsificar.
 if roda_braco 3; then
-  echo "NOSSAS issues abertas no upstream, e de quem e a bola:"
+  echo "NOSSAS issues abertas no upstream, e quem falou por ultimo:"
   nossas_cru="$(gh api "repos/$REPO/issues?state=open&creator=$ME&per_page=50" \
     --jq '.[] | select(.pull_request == null) | .number' 2>/dev/null)"
   rc_nossas=$?
@@ -212,7 +325,7 @@ if roda_braco 3; then
   else
     total="$(printf '%s\n' "$nossas" | grep -c .)"
     echo "  denominador: $total issue(s) nossa(s) aberta(s)"
-    nossa_vez=0
+    com_fala_dele=0
     for n in $nossas; do
       ult="$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
         --jq 'if length == 0 then "—\t—" else (.[-1] | "\(.user.login)\t\(.created_at)") end' 2>/dev/null)"
@@ -222,19 +335,33 @@ if roda_braco 3; then
         continue
       fi
       au="${ult%%	*}"; quando="${ult##*	}"
+      # 🔴 Os TRES ramos imprimem FATO. Nenhum conclui de quem e a vez — nem o
+      # ramo em que NOS falamos por ultimo, que ate 30/11 dizia "aguardando ele":
+      # a nossa propria fala pode ser pergunta, resposta ou nada a cobrar, e o
+      # predicado nao distingue. A conclusao e de quem le. (D1 da ADR-2026-11-30.)
       if [ "$au" = "—" ]; then
-        echo "    #$n   sem comentario ainda                       -> aguardando ele"
+        echo "    #$n   sem comentario ainda"
       elif [ "$au" = "$ME" ]; then
-        echo "    #$n   ultimo: $au ($(local_de "$quando"))  -> aguardando ele"
+        echo "    #$n   ultimo: nos ($(local_de "$quando"), ha $(idade_de "$quando") dia(s))"
       else
-        echo "    #$n   🔴 ultimo: $au ($(local_de "$quando"))  -> A BOLA E NOSSA, leia"
-        nossa_vez=$((nossa_vez+1))
+        echo "    #$n   ultimo: $au ($(local_de "$quando"), ha $(idade_de "$quando") dia(s))"
+        com_fala_dele=$((com_fala_dele+1))
       fi
+      # 🔴 O estado do trabalho, DERIVADO do acervo dele — e o unico sinal desta
+      # saida que fala de "de quem e a vez", e ele vem de `issue -> REQ -> roadmap`.
+      # Custo zero de API (D4). O laco e `for` e roda no shell principal, entao o
+      # `problemas` abaixo nao se perde — a nota do braco 2 mede isso.
+      est="$(estado_da_issue "$n")"
+      rc_est=$?
+      echo "           trabalho no acervo dele: $est"
+      [ "$rc_est" -eq 0 ] || problemas=$((problemas+1))
     done
-    echo "  com a bola do nosso lado: $nossa_vez de $total"
+    # 🔴 O denominador FICA — e a propriedade 4 —, e a linha diz o que o
+    # numerador conta: fala de outro autor por ultimo, nunca posse da vez.
+    echo "  com fala de outro autor por ultimo: $com_fala_dele de $total"
   fi
 else
-  pular 3 "nossas issues abertas (de quem e a bola)"
+  pular 3 "nossas issues abertas (quem falou por ultimo)"
 fi
 echo
 
