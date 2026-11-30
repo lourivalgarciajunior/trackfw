@@ -37,14 +37,23 @@
 #   2. O BRACO QUE O DAEMON NAO DA A UMA SESSAO FRIA. O daemon relata o que
 #      MUDOU desde a base dele; sessao fria nao tem base. O que ela precisa e o
 #      ESTADO: quais das NOSSAS issues abertas tem o ultimo comentario de outra
-#      pessoa — ou seja, a bola esta com a gente. Isso nao se deriva de diff.
+#      pessoa, e ha quanto tempo. Isso nao se deriva de diff.
+#      🔴 E ele para AI: nao conclui de quem e a vez. Ate 30/11 esta propriedade
+#      dizia "— ou seja, a bola esta com a gente", e o braco carimbava
+#      `A BOLA E NOSSA, leia`. O predicado mede QUEM FALOU POR ULTIMO; a
+#      conclusao e outra pergunta. Medido na #707 em 30/11 as 12:10: o ultimo
+#      comentario era dele e terminava numa CONDICIONAL — "quando essa REQ
+#      entrar em execucao" —, a condicao nao se cumpriu (o roadmap da REQ dele
+#      esta em `backlog/`), e nao havia acao nossa. Ver a ADR-2026-11-30.
 #
 #   3. LEITURA QUE FALHOU NUNCA VIRA "NADA NOVO". Cada braco que nao puder ser
 #      lido imprime `N/A` NOMEANDO o motivo, e o script sai 2. Silencio com cara
 #      de verde foi o que custou o dia que originou este arquivo.
 #
-#   4. DENOMINADOR IMPRESSO. "Zero issues com a bola do nosso lado" so quer
-#      dizer algo ao lado de quantas issues nossas foram varridas.
+#   4. DENOMINADOR IMPRESSO, E O QUE ELE CONTA VAI ESCRITO. "Zero issues com
+#      fala dele por ultimo" so quer dizer algo ao lado de quantas issues
+#      nossas foram varridas — e so e lido certo se a linha disser o que o
+#      numerador conta, em vez de deixar o leitor supor.
 #
 #   5. BRACO PULADO POR ESCOLHA E UM TERCEIRO ESTADO, E NAO E `N/A`.
 #      (ADR-2026-11-29, D1 a D4.) O `--sem-api` roda so os bracos cuja CLASSE DE
@@ -108,6 +117,24 @@ pular() { PULADOS="$PULADOS $1"; echo "braco $1 ($2): PULADO por --sem-api, cust
 # hora local a partir de um instante ISO em UTC. Relato em local e regra desta
 # casa; repassar o sufixo Z poe tudo 3 h no futuro.
 local_de() { [ -n "${1:-}" ] && date -d "$1" '+%d/%m %H:%M' 2>/dev/null || echo "?"; }
+
+# Idade em dias de um carimbo ISO, como texto pronto para a saida.
+#
+# 🔴 Ela e DERIVAVEL e e o que tria: "ha 5 dia(s)" responde "isto esfriou?" sem
+# afirmar de quem e a vez, que e o predicado que este braco nao tem. (D2 da
+# ADR-2026-11-30.) Custo: zero — o carimbo ja vem na mesma resposta da API.
+#
+# 🔴 Carimbo ilegivel sai "?", NUNCA 0: "ha 0 dia(s)" afirmaria que a fala e de
+# hoje, que e justamente o engano que este ML existe para tirar. Mesma familia do
+# `local_de`, que ja devolve "?" em vez de inventar data.
+idade_de() {
+  [ -n "${1:-}" ] || { echo "?"; return; }
+  _t="$(date -d "$1" '+%s' 2>/dev/null)"
+  [ -n "$_t" ] || { echo "?"; return; }
+  _n="$(date '+%s' 2>/dev/null)"
+  [ -n "$_n" ] || { echo "?"; return; }
+  echo "$(( (_n - _t) / 86400 ))"
+}
 
 # 🔴 O sufixo de modo so sai quando o modo NAO e o padrao. Com `${MODO:+...}` ele
 # sairia SEMPRE — `MODO` esta sempre definido —, e isso quebraria o AC de a saida
@@ -202,7 +229,7 @@ echo
 # issue nossa aberta". Mesma familia do cano-mascara-exit-code, e eu a cometi
 # aqui antes de falsificar.
 if roda_braco 3; then
-  echo "NOSSAS issues abertas no upstream, e de quem e a bola:"
+  echo "NOSSAS issues abertas no upstream, e quem falou por ultimo:"
   nossas_cru="$(gh api "repos/$REPO/issues?state=open&creator=$ME&per_page=50" \
     --jq '.[] | select(.pull_request == null) | .number' 2>/dev/null)"
   rc_nossas=$?
@@ -212,7 +239,7 @@ if roda_braco 3; then
   else
     total="$(printf '%s\n' "$nossas" | grep -c .)"
     echo "  denominador: $total issue(s) nossa(s) aberta(s)"
-    nossa_vez=0
+    com_fala_dele=0
     for n in $nossas; do
       ult="$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
         --jq 'if length == 0 then "—\t—" else (.[-1] | "\(.user.login)\t\(.created_at)") end' 2>/dev/null)"
@@ -222,19 +249,25 @@ if roda_braco 3; then
         continue
       fi
       au="${ult%%	*}"; quando="${ult##*	}"
+      # 🔴 Os TRES ramos imprimem FATO. Nenhum conclui de quem e a vez — nem o
+      # ramo em que NOS falamos por ultimo, que ate 30/11 dizia "aguardando ele":
+      # a nossa propria fala pode ser pergunta, resposta ou nada a cobrar, e o
+      # predicado nao distingue. A conclusao e de quem le. (D1 da ADR-2026-11-30.)
       if [ "$au" = "—" ]; then
-        echo "    #$n   sem comentario ainda                       -> aguardando ele"
+        echo "    #$n   sem comentario ainda"
       elif [ "$au" = "$ME" ]; then
-        echo "    #$n   ultimo: $au ($(local_de "$quando"))  -> aguardando ele"
+        echo "    #$n   ultimo: nos ($(local_de "$quando"), ha $(idade_de "$quando") dia(s))"
       else
-        echo "    #$n   🔴 ultimo: $au ($(local_de "$quando"))  -> A BOLA E NOSSA, leia"
-        nossa_vez=$((nossa_vez+1))
+        echo "    #$n   ultimo: $au ($(local_de "$quando"), ha $(idade_de "$quando") dia(s))"
+        com_fala_dele=$((com_fala_dele+1))
       fi
     done
-    echo "  com a bola do nosso lado: $nossa_vez de $total"
+    # 🔴 O denominador FICA — e a propriedade 4 —, e a linha diz o que o
+    # numerador conta: fala de outro autor por ultimo, nunca posse da vez.
+    echo "  com fala de outro autor por ultimo: $com_fala_dele de $total"
   fi
 else
-  pular 3 "nossas issues abertas (de quem e a bola)"
+  pular 3 "nossas issues abertas (quem falou por ultimo)"
 fi
 echo
 

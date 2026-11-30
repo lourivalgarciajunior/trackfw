@@ -128,8 +128,17 @@ sonda. *Zero com sonda errada é cegueira.*
 | L215/L234 | — | o denominador pode passar a contar posse outra vez com outro nome |
 
 🔴 **A direção contrária é a descoberta da ação 3**, e ela muda o gate: um gate que proíba **só** o
-literal de hoje é burlável trocando a palavra. O gate da Wave 1 ganha, no ML-1A, uma segunda linha
-que conta a **família** de literais de posse no script, derivada e não enumerada à mão.
+literal de hoje é burlável trocando a palavra. O gate da Wave 1 ganha, no ML-1A, uma linha que
+conta a **família** de literais de posse — e **só fora de comentário**, porque o próprio script
+passa a citar o literal ao explicar por que ele saiu.
+
+> 🔴 **Emenda escrita no ML-1A, porque a frase original desta linha era FALSA.** Ela dizia que a
+> família seria *"derivada e não enumerada à mão"*. **Sinônimo não se deriva** — não existe
+> predicado que produza *"a bola é dele"* a partir do código. A família é uma **lista declarada,
+> curta e literal**, e o residual da ação 4 já diz o que isso custa: sinônimo novo e não listado
+> passa, e o remédio é acrescentá-lo à lista, nunca alargar a regra. É exatamente o precedente do
+> `check-os-predicate-classification.sh`. Afirmar "derivada" sobre uma lista seria a mesma coisa
+> que este arquivo recusa em todo lugar — chamar de medição o que é escolha.
 
 **Ação 4 — residual declarado.**
 
@@ -171,7 +180,7 @@ test "$(git grep -l -F 'A BOLA E NOSSA' -- scripts | grep -c .)" -le 1
 > Dependencies: Wave 0.
 
 ### ML-1A — o veredito recua ao que o predicado sustenta
-**Status:** 🔄 In progress
+**Status:** ✅ Done
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. O ramo "outro autor falou por último" para de imprimir `A BOLA E NOSSA` e passa a imprimir o
@@ -184,11 +193,79 @@ test "$(git grep -l -F 'A BOLA E NOSSA' -- scripts | grep -c .)" -le 1
    se sustenta ali — 🔴 **e essa decisão vai escrita, não implícita**.
 4. A idade sai do carimbo que a API já devolve; **zero** chamada nova.
 **Acceptance criteria:**
-- [ ] `A BOLA E NOSSA` tem **0** ocorrências na saída real, conferido por contagem (AC1)
-- [ ] A linha traz autor, hora local e idade em dias (AC2)
-- [ ] O denominador continua impresso, e o que ele conta está escrito na saída
-- [ ] Os três ramos revisados, com a decisão sobre `aguardando ele` escrita no arquivo
-- [ ] Nenhuma chamada de API nova, provado por `gh` falso que conta invocações
+- [x] `A BOLA E NOSSA` tem **0** ocorrências na saída real, conferido por contagem (AC1)
+- [x] A linha traz autor, hora local e idade em dias (AC2)
+- [x] O denominador continua impresso, e o que ele conta está escrito na saída
+- [x] Os três ramos revisados, com a decisão sobre `aguardando ele` escrita no arquivo
+- [x] Nenhuma chamada de API nova, provado por `gh` falso que conta invocações
+
+#### Resultado do ML-1A, medido em 30/11/2026 entre 12:43 e 12:48 local
+
+**A saída real, lado a lado — `diff` das duas versões, fora o carimbo de hora:**
+
+```
+-     #707   🔴 ultimo: kgsaran (25/11 08:04)  -> A BOLA E NOSSA, leia
+-   com a bola do nosso lado: 1 de 1
++     #707   ultimo: kgsaran (25/11 08:04, ha 5 dia(s))
++   com fala de outro autor por ultimo: 1 de 1
+- NOSSAS issues abertas no upstream, e de quem e a bola:
++ NOSSAS issues abertas no upstream, e quem falou por ultimo:
+```
+
+**Contagens na SAÍDA, não no fonte** — que é o que a AC1 exige:
+
+```
+A BOLA E NOSSA   0      bola             0
+A BOLA E DELE    0      aguardando ele   0
+"dia(s)"         1      <- a idade, no unico ramo que a produz hoje
+```
+
+**Zero chamada de API nova, provado pela marca** — `gh` falso no PATH que **delega ao real** e
+registra cada invocação:
+
+```
+copia de HEAD (antes do ML-1A)   rc=0   chamadas de gh: 4
+a arvore (depois do ML-1A)       rc=0   chamadas de gh: 4
+```
+
+🔴 **A marca é o que torna isto controle:** com 4 registros, "zero chamada nova" não é
+indistinguível de "o falso não entrou no PATH" — o modo de falha que esta casa já mediu.
+
+**O `idade_de`, nos cinco ramos, com a função EXTRAÍDA do arquivo real:**
+
+| entrada | saída |
+|---|---|
+| `2026-11-25T11:04:20Z` (o carimbo da #707) | `5` |
+| vazio · sem argumento · `nao-e-data` | `?` · `?` · `?` |
+| agora | `0` |
+
+🔴 **Carimbo ilegível sai `?` e nunca `0`**, porque `ha 0 dia(s)` afirmaria que a fala é de hoje —
+o engano que este ML existe para tirar. E `sem argumento` não estoura sob `set -u` por causa do
+`${1:-}`, conferido por efeito.
+
+**Os três ramos passaram pelo mesmo critério, e a decisão sobre o terceiro ficou escrita no
+script:** o ramo em que **nós** falamos por último dizia `aguardando ele`, e isso também é
+conclusão — a nossa própria fala pode ser pergunta, resposta ou nada a cobrar, e o predicado não
+distingue. Saiu.
+
+🔴 **E ao escrever o motivo no script eu pisei na armadilha da
+[#530](https://github.com/kgsaran/trackfw/issues/530):** o comentário novo **cita** o literal, então
+um gate `grep -c 'A BOLA E NOSSA' = 0` sobre o arquivo ficaria vermelho para sempre. O gate da wave
+filtra comentário, e isso está falsificado nas duas direções:
+
+```
+com o filtro de comentario      rc=0   passa
+SEM o filtro (o mesmo gate)     rc=1   <- o comentario basta para reprovar
+```
+
+**Resíduo fechado no caminho:** `pular 3` ainda dizia *"(de quem e a bola)"* — achado pela varredura
+de `bola` **fora de comentário**, que devolveu 1 quando eu esperava 0. A sonda larga pegou o que a
+estreita teria perdido.
+
+🔴 **E o guard recusou a minha primeira sonda do `idade_de`**, por shell aninhado que ele não pode
+ler (`shell wrapper not analyzed`). Falha fechada, e **não se contorna**: a sonda foi para arquivo,
+que é a forma certa de qualquer modo — e a função é **extraída** do arquivo real, nunca reescrita na
+sonda, porque reescrever mediria outra coisa.
 
 ### ML-1B — o estado derivável, por issue → REQ → roadmap
 **Status:** ⬜ Pending
@@ -214,7 +291,7 @@ test "$(git grep -l -F 'A BOLA E NOSSA' -- scripts | grep -c .)" -le 1
 **Gates da wave:**
 ```bash
 bash -n scripts/leitura-avulsa-do-upstream.sh
-test "$(grep -c 'A BOLA E NOSSA' scripts/leitura-avulsa-do-upstream.sh)" = 0
+test "$(grep -vE '^[[:space:]]*#' scripts/leitura-avulsa-do-upstream.sh | grep -ciE 'a bola e (nossa|dele)|bola|aguardando ele')" = 0
 grep -qF 'docs/req' scripts/leitura-avulsa-do-upstream.sh
 bash scripts/check-vigia-forma.sh
 ```
