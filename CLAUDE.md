@@ -2856,6 +2856,39 @@ corrida que se está lendo.
 **Consequência prática:** leia `linhas − nomes` e os vereditos. O total serve para a subtração, nunca
 para comparação histórica.
 
+### 🔴 E a matriz não é o único mecanismo: a DISPENSA do `classify` move o total igual — medido em 30/11/2026
+
+A seção acima atribui a não-comparabilidade ao **estado da matriz**. Há um segundo mecanismo, e ele
+não depende de re-execução nenhuma: o `shim-byte-identity` também é **matriz (macOS + Ubuntu)**, e
+quando o `classify` do #669 o dispensa por diff inerte ele colapsa num nome só. Medido em dois PRs
+**consecutivos**, mesclados no mesmo dia:
+
+```
+#366   27 linhas / 25 nomes   shim-byte-identity                  skipping   <- UMA linha, dispensado
+#367   28 linhas / 26 nomes   shim-byte-identity (macos) (ubuntu)  pass pass  <- DUAS linhas, rodou
+delta  +1 linha,  e NENHUM check entrou ou saiu do conjunto
+```
+
+🔴 **A causa é o DIFF, não a corrida** — e isso se deriva, com o conjunto inerte lido do
+`quality.yml` (`docs/`, `vault/`, `.claude/agent-memory/`, `*.md` da raiz):
+
+```
+#366   docs/ + CLAUDE.md da raiz             TODO dentro do conjunto inerte   -> dispensa
+#367   docs/ + CLAUDE.md + `scripts/`        scripts/ esta FORA              -> nao dispensa
+```
+
+Ou seja: **dois PRs de governança, quase o mesmo diff, totais diferentes** — e quem comparasse os
+dois números leria "entrou um check" onde o conjunto é idêntico. É a mesma leitura errada que a
+matriz produz, por outra porta.
+
+**A subtração sobreviveu às duas portas**, que é o ponto de ela ser uma diferença: nos dois PRs
+`linhas − nomes` deu **2**, com `gates-locais` e `gates-windows`, os mesmos de sempre.
+
+🔴 **E isto CONFIRMA, pelo lado de dentro, o que a seção da dispensa já afirmava:** ela diz que
+`scripts/`, `internal/`, `.github/` e `Makefile` ficam **fora** do conjunto inerte, e que *"a
+dispensa é para PR de documentação pura"*. Um PR nosso de gate — `scripts/` mais prosa — é
+exatamente o caso que **não** dispensa, e agora está medido em vez de lido.
+
 ### ✅ E o vermelho daquele PR era FLAKE — `ETXTBSY` no arnês do upstream, medido por re-execução
 
 O `go` reprovou em `TestGuardLineShellMatrix/git-branch/dash-e/RC2-deny`, e a mensagem é o diagnóstico
