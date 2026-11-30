@@ -4,6 +4,10 @@
 # NAO e gate: nada aqui reprova nada. O `run-local-gates.sh` o declara em FORA
 # por isso, e tambem porque ele fala com a rede.
 #
+# USO
+#   bash scripts/leitura-avulsa-do-upstream.sh              os cinco bracos
+#   bash scripts/leitura-avulsa-do-upstream.sh --sem-api    so os de custo ZERO
+#
 # ─────────────────────────────────────────────────────────────────────────────
 # Por que existe, medido em 2026-11-09
 # ─────────────────────────────────────────────────────────────────────────────
@@ -20,7 +24,7 @@
 # nao ausencia.
 #
 # ─────────────────────────────────────────────────────────────────────────────
-# As quatro propriedades, cada uma por um modo de falha ja medido nesta casa
+# As cinco propriedades, cada uma por um modo de falha ja medido nesta casa
 # ─────────────────────────────────────────────────────────────────────────────
 #
 #   1. FONTE UNICA. Os reads vem das funcoes do proprio daemon, carregadas por
@@ -41,10 +45,39 @@
 #
 #   4. DENOMINADOR IMPRESSO. "Zero issues com a bola do nosso lado" so quer
 #      dizer algo ao lado de quantas issues nossas foram varridas.
+#
+#   5. BRACO PULADO POR ESCOLHA E UM TERCEIRO ESTADO, E NAO E `N/A`.
+#      (ADR-2026-11-29, D1 a D4.) O `--sem-api` roda so os bracos cuja CLASSE DE
+#      CUSTO declarada e zero, selecionados PELA CLASSE lida deste proprio
+#      arquivo — nunca por lista de numeros chumbada, que apodrece por
+#      construcao. Braco pulado e NOMEADO, nao conta para `problemas`, nao muda
+#      o codigo de saida, e a linha final NUNCA e `leitura completa`.
+#      🔴 Classe AUSENTE e lida como custo NAO-ZERO: o braco fica fora do modo
+#      barato e aparece na lista de pulados. Falha fechada do lado do custo,
+#      visivel do lado da cobertura. Sem isso, um braco novo que fale com a API
+#      e esqueca a linha de classe faria o modo barato gastar chamada em
+#      silencio — esvaziamento completo do D1, achado no ML-0A.
+#      🔴 E o modo barato NAO e o padrao, por razao medida: o defeito de 09/11
+#      foi exatamente a ausencia do braco de comentarios, e um modo que o
+#      descarta reintroduz aquela cegueira. Ele existe para a pergunta estreita
+#      — "o acervo dele mexeu?" — e diz, em linha propria, o que nao cobriu.
 set -u
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SELF="${BASH_SOURCE[0]}"
+ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
 VIGIA="$ROOT/scripts/vigia-do-upstream.sh"
+
+MODO=completo
+for a in "$@"; do
+  case "$a" in
+    --sem-api) MODO=sem-api ;;
+    -h|--help)
+      sed -n '2,9p' "$SELF" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *) echo "FALHA: opcao desconhecida '$a' (use --sem-api ou --help)" >&2; exit 2 ;;
+  esac
+done
 
 [ -f "$VIGIA" ] || { echo "FALHA: $VIGIA nao existe — a fonte unica dos reads" >&2; exit 2; }
 # shellcheck source=/dev/null
@@ -52,99 +85,184 @@ VIGIA_TEST=1 . "$VIGIA"   # traz REPO, ME, snap_main, snap_prs, snap_com, snap_i
 
 cd "$ROOT" || exit 2
 problemas=0
+mexeu=0
+PULADOS=""
 
 na() { echo "  N/A: $1 — nada afirmado aqui. NAO leia isto como 'nada novo'."; problemas=$((problemas+1)); }
+
+# A classe de custo declarada do braco N, lida DESTE arquivo: por convencao ela e
+# a linha IMEDIATAMENTE seguinte ao cabecalho do braco. Convencao verificada pelo
+# gate da Wave 1, que compara a contagem de `# custo: ` com a de cabecalhos.
+classe_do_braco() { sed -n "/^# ── $1\./{n;s/^# custo: //p;}" "$SELF" | head -1; }
+
+# 🔴 Falha fechada do lado do custo: classe vazia ou diferente de `zero` NAO entra
+# no modo barato. Ver a propriedade 5.
+roda_braco() {
+  [ "$MODO" = completo ] && return 0
+  [ "$(classe_do_braco "$1")" = zero ] && return 0
+  return 1
+}
+
+pular() { PULADOS="$PULADOS $1"; echo "braco $1 ($2): PULADO por --sem-api, custo nao-zero."; }
 
 # hora local a partir de um instante ISO em UTC. Relato em local e regra desta
 # casa; repassar o sufixo Z poe tudo 3 h no futuro.
 local_de() { [ -n "${1:-}" ] && date -d "$1" '+%d/%m %H:%M' 2>/dev/null || echo "?"; }
 
-echo "leitura-avulsa-do-upstream  ($REPO)  agora: $(date '+%d/%m %H:%M')"
+# 🔴 O sufixo de modo so sai quando o modo NAO e o padrao. Com `${MODO:+...}` ele
+# sairia SEMPRE — `MODO` esta sempre definido —, e isso quebraria o AC de a saida
+# sem bandeira ser identica a de hoje fora do carimbo de hora. Achado antes de medir.
+suf=""
+[ "$MODO" = completo ] || suf="   modo: $MODO"
+echo "leitura-avulsa-do-upstream  ($REPO)  agora: $(date '+%d/%m %H:%M')$suf"
 echo
 
 # ── 1. main ──────────────────────────────────────────────────────────────────
-echo "main do upstream:"
-M="$(snap_main)"
-if [ -z "$M" ]; then
-  na "nao consegui ler refs/heads/main (rede, ou forma invalida)"
+# custo: zero
+if roda_braco 1; then
+  echo "main do upstream:"
+  M="$(snap_main)"
+  if [ -z "$M" ]; then
+    na "nao consegui ler refs/heads/main (rede, ou forma invalida)"
+  else
+    atras="$(git rev-list --count "HEAD..$M" 2>/dev/null)"
+    if [ -z "$atras" ]; then
+      atras="? (o commit nao esta neste checkout — rode git fetch upstream)"
+      mexeu=$((mexeu+1))
+    elif [ "$atras" -ne 0 ]; then
+      mexeu=$((mexeu+1))
+    fi
+    echo "  ${M:0:8}   commits a trazer: $atras"
+  fi
 else
-  atras="$(git rev-list --count "HEAD..$M" 2>/dev/null)"
-  [ -n "$atras" ] || atras="? (o commit nao esta neste checkout — rode git fetch upstream)"
-  echo "  ${M:0:8}   commits a trazer: $atras"
+  pular 1 "main do upstream"
 fi
 echo
 
 # ── 2. PRs ───────────────────────────────────────────────────────────────────
-echo "PRs do upstream (janela do daemon):"
-P="$(snap_prs)"
-if [ -z "$P" ]; then
-  na "nao consegui ler repos/$REPO/pulls"
+# custo: api
+# 🔴 O CONJUNTO de PRs continua saindo do `snap_prs` — fonte unica, propriedade 1.
+# O que mora aqui e o DETALHE por numero, que o daemon nao tem: ele tem o read da
+# LISTA, nao o do PR. Mesmo precedente do braco 5 — nao e duplicacao, e o primeiro
+# sitio; se o daemon ganhar esse read um dia, este passa a reusa-lo. (ADR-2026-11-29 D5)
+#
+# POR QUE O DETALHE, medido em 29/11 no timeline do #711:
+#   created           27/11 07:50 local      ready_for_review  27/11 11:10 local
+#   merged            27/11 11:10 local      <- 33 s depois
+#   tempo como draft  3 h 20 min
+# Durante aquelas 3 h 20 min a varredura dizia so `#711 -> OPEN`, indistinguivel de
+# PR pronto. Em 27/11 eu soube que era draft OLHANDO A MAO — o defeito que este
+# arquivo existe para fechar.
+#
+# 🔴 `.draft` e estado de AGORA, nao historia. Hoje o #711 responde `draft=false`,
+# porque foi marcado como pronto antes de mesclar: quem conferir um PR JA MESCLADO
+# por aquele campo conclui que ele nunca foi draft. Historia de draft se le no
+# evento `ready_for_review` do timeline, a mao. Medido em 29/11.
+#
+# 🔴 O laco e `for`, e NAO `printf | while`. Medido em 29/11, no mesmo shell:
+#   p=0; printf 'a\nb\n' | while read -r x; do p=$((p+1)); done   ->  p=0  PERDIDO
+#   p=0; for x in a b;   do p=$((p+1)); done                      ->  p=2
+# Cano cria subshell, entao um `problemas=$((problemas+1))` ali dentro sumiria e o
+# script sairia 0 sobre leitura que FALHOU — a falha ABERTA que a propriedade 3
+# proibe. O braco 3 ja usava `for` pela mesma razao.
+if roda_braco 2; then
+  echo "PRs do upstream (janela do daemon):"
+  P="$(snap_prs)"
+  if [ -z "$P" ]; then
+    na "nao consegui ler repos/$REPO/pulls"
+  else
+    nums="$(printf '%s\n' "$P" | sed -n 's/:OPEN$//p')"
+    abertos="$(printf '%s\n' "$nums" | grep -c .)"
+    echo "  abertos: $abertos   na janela: $(printf '%s\n' "$P" | grep -c .)"
+    for n in $nums; do
+      det="$(gh api "repos/$REPO/pulls/$n" \
+        --jq '"\(.draft)\t\(.updated_at)\t\(.comments)\t\(.review_comments)"' 2>/dev/null)"
+      if [ -z "$det" ]; then
+        echo "    #$n -> OPEN   N/A: nao consegui ler o detalhe deste PR"
+        problemas=$((problemas+1))
+        continue
+      fi
+      IFS=$'\t' read -r dr up nc nr <<<"$det"
+      if [ "$dr" = "true" ]; then rotulo="🔴 DRAFT"; else rotulo="pronto  "; fi
+      echo "    #$n -> OPEN   $rotulo   atualizado $(local_de "$up")   coment. ${nc:-?} · review ${nr:-?}"
+    done
+  fi
 else
-  abertos="$(printf '%s\n' "$P" | grep -c ':OPEN$')"
-  echo "  abertos: $abertos   na janela: $(printf '%s\n' "$P" | grep -c .)"
-  printf '%s\n' "$P" | grep ':OPEN$' | while IFS=: read -r n s; do echo "    #$n -> $s"; done
+  pular 2 "PRs dele"
 fi
 echo
 
 # ── 3. o braco que o daemon nao da a uma sessao fria ─────────────────────────
+# custo: api
 # As NOSSAS issues abertas, e quem falou por ULTIMO em cada uma.
-echo "NOSSAS issues abertas no upstream, e de quem e a bola:"
+#
 # 🔴 O `gh` roda SEM cano, e o `sort` vem depois, em dois passos. Com
 # `gh ... | sort` o `$?` seria o do SORT — que sai 0 mesmo quando o `gh` falha —,
 # e aí uma leitura falha viraria "denominador: 0", indistinguivel de "nenhuma
 # issue nossa aberta". Mesma familia do cano-mascara-exit-code, e eu a cometi
 # aqui antes de falsificar.
-nossas_cru="$(gh api "repos/$REPO/issues?state=open&creator=$ME&per_page=50" \
-  --jq '.[] | select(.pull_request == null) | .number' 2>/dev/null)"
-rc_nossas=$?
-nossas="$(printf '%s\n' "$nossas_cru" | sort -n)"
-if [ "$rc_nossas" -ne 0 ]; then
-  na "nao consegui listar as nossas issues abertas (gh saiu $rc_nossas)"
+if roda_braco 3; then
+  echo "NOSSAS issues abertas no upstream, e de quem e a bola:"
+  nossas_cru="$(gh api "repos/$REPO/issues?state=open&creator=$ME&per_page=50" \
+    --jq '.[] | select(.pull_request == null) | .number' 2>/dev/null)"
+  rc_nossas=$?
+  nossas="$(printf '%s\n' "$nossas_cru" | sort -n)"
+  if [ "$rc_nossas" -ne 0 ]; then
+    na "nao consegui listar as nossas issues abertas (gh saiu $rc_nossas)"
+  else
+    total="$(printf '%s\n' "$nossas" | grep -c .)"
+    echo "  denominador: $total issue(s) nossa(s) aberta(s)"
+    nossa_vez=0
+    for n in $nossas; do
+      ult="$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
+        --jq 'if length == 0 then "—\t—" else (.[-1] | "\(.user.login)\t\(.created_at)") end' 2>/dev/null)"
+      if [ -z "$ult" ]; then
+        echo "    #$n   N/A: nao consegui ler os comentarios desta issue"
+        problemas=$((problemas+1))
+        continue
+      fi
+      au="${ult%%	*}"; quando="${ult##*	}"
+      if [ "$au" = "—" ]; then
+        echo "    #$n   sem comentario ainda                       -> aguardando ele"
+      elif [ "$au" = "$ME" ]; then
+        echo "    #$n   ultimo: $au ($(local_de "$quando"))  -> aguardando ele"
+      else
+        echo "    #$n   🔴 ultimo: $au ($(local_de "$quando"))  -> A BOLA E NOSSA, leia"
+        nossa_vez=$((nossa_vez+1))
+      fi
+    done
+    echo "  com a bola do nosso lado: $nossa_vez de $total"
+  fi
 else
-  total="$(printf '%s\n' "$nossas" | grep -c .)"
-  echo "  denominador: $total issue(s) nossa(s) aberta(s)"
-  nossa_vez=0
-  for n in $nossas; do
-    ult="$(gh api "repos/$REPO/issues/$n/comments?per_page=100" \
-      --jq 'if length == 0 then "—\t—" else (.[-1] | "\(.user.login)\t\(.created_at)") end' 2>/dev/null)"
-    if [ -z "$ult" ]; then
-      echo "    #$n   N/A: nao consegui ler os comentarios desta issue"
-      problemas=$((problemas+1))
-      continue
-    fi
-    au="${ult%%	*}"; quando="${ult##*	}"
-    if [ "$au" = "—" ]; then
-      echo "    #$n   sem comentario ainda                       -> aguardando ele"
-    elif [ "$au" = "$ME" ]; then
-      echo "    #$n   ultimo: $au ($(local_de "$quando"))  -> aguardando ele"
-    else
-      echo "    #$n   🔴 ultimo: $au ($(local_de "$quando"))  -> A BOLA E NOSSA, leia"
-      nossa_vez=$((nossa_vez+1))
-    fi
-  done
-  echo "  com a bola do nosso lado: $nossa_vez de $total"
+  pular 3 "nossas issues abertas (de quem e a bola)"
 fi
 echo
 
 # ── 4. comentarios recentes de outro autor, em qualquer issue ou PR do repo ──
+# custo: api
 # Este braco NAO substitui o 3: ele e a janela de 30 mais recentes do repo
 # inteiro, entao issue nossa antiga pode estar FORA dela — e foi por isso que o
 # braco 3 existe. Serve para ver movimento em coisa que nao e nossa.
-echo "comentarios recentes de outro autor (janela de 30 do repo inteiro):"
-C="$(snap_com)"
-if [ -z "$C" ]; then
-  na "nao consegui ler repos/$REPO/issues/comments"
-else
-  vistos="$(printf '%s\n' "$C" | awk -F'\t' -v me="$ME" '$3 != me {print $4" #"$2" por "$3}' | sort -u)"
-  if [ -z "$vistos" ]; then
-    echo "  nenhum de outro autor na janela   (janela: $(printf '%s\n' "$C" | grep -c .) comentario(s))"
+if roda_braco 4; then
+  echo "comentarios recentes de outro autor (janela de 30 do repo inteiro):"
+  C="$(snap_com)"
+  if [ -z "$C" ]; then
+    na "nao consegui ler repos/$REPO/issues/comments"
   else
-    printf '%s\n' "$vistos" | sed 's/^/    /'
+    vistos="$(printf '%s\n' "$C" | awk -F'\t' -v me="$ME" '$3 != me {print $4" #"$2" por "$3}' | sort -u)"
+    if [ -z "$vistos" ]; then
+      echo "  nenhum de outro autor na janela   (janela: $(printf '%s\n' "$C" | grep -c .) comentario(s))"
+    else
+      printf '%s\n' "$vistos" | sed 's/^/    /'
+    fi
   fi
+else
+  pular 4 "comentarios recentes de outro autor"
 fi
 echo
 
 # ── 5. as branches do upstream ───────────────────────────────────────────────
+# custo: zero
 # 🔴 LIDAS DO REMOTO, por `git ls-remote`, NUNCA de refs/remotes locais.
 # `git fetch` nao poda sem configuracao, e a leitura local ja mediu CEMITERIO
 # aqui: 135 refs locais contra 4 branches reais, com as 4 MAIS NOVAS dando 404.
@@ -160,52 +278,85 @@ echo
 # Por que ele existe: em 09/11, com a `main` parada e zero PR, a UNICA coisa que
 # respondia "ele andou?" era a branch de trabalho dele — e eu tive de conferi-la
 # a mao, que e exatamente o defeito que este script existe para fechar.
-echo "branches do upstream (lidas do REMOTO, nao de refs locais):"
-# 🔴 O nome da branch padrao e DERIVADO do symref do remoto, nunca `main`
-# chumbado: o `snap_main` do daemon pede refs/heads/main de proposito, mas aqui
-# o conjunto e todas as branches, e chumbar o nome quebraria num repo cuja
-# padrao seja outra. Sem symref legivel, cai em `main` e DIZ que caiu.
-DEFAULT_BR="$(git ls-remote --symref "https://github.com/$REPO.git" HEAD 2>/dev/null \
-  | sed -n 's|^ref: refs/heads/\([^ \t]*\).*|\1|p' | head -1)"
-if [ -z "$DEFAULT_BR" ]; then
-  DEFAULT_BR=main
-  echo "  (symref ilegivel — assumindo '$DEFAULT_BR' como padrao; a contagem de commits pode mentir)"
-fi
-# a base das contagens e o tip da branch padrao lido no braco 1, nao um ref local
-sha_main="${M:-}"
-B="$(git ls-remote --heads "https://github.com/$REPO.git" 2>/dev/null)"
-if [ -z "$B" ]; then
-  na "nao consegui ler as branches de $REPO (git ls-remote)"
-else
-  nb="$(printf '%s\n' "$B" | grep -c .)"
-  echo "  denominador: $nb branch(es) no remoto"
-  printf '%s\n' "$B" | while read -r sha ref; do
-    nome="${ref#refs/heads/}"
-    if git cat-file -e "$sha" 2>/dev/null; then
-      quando="$(git log -1 --format=%ad --date=format-local:'%d/%m %H:%M' "$sha")"
-      if [ "$nome" = "$DEFAULT_BR" ]; then extra=""
-      else
-        n="$(git rev-list --count "$sha" "^$sha_main" 2>/dev/null)"
-        extra="  ${n:-?} commit(s) sobre $DEFAULT_BR"
-      fi
-      echo "    ${sha:0:8}  $nome   tip de $quando$extra"
-    else
-      echo "    ${sha:0:8}  $nome   🔴 tip NAO esta neste checkout — ha commit novo. rode: git fetch upstream --prune"
-    fi
-  done
-  # cemiterio: ref local de rastreamento que o remoto nao tem mais
-  mortas="$(comm -23 \
-    <(git for-each-ref --format='%(refname:short)' "refs/remotes/upstream" | sed 's|^upstream/||' | sort) \
-    <(printf '%s\n' "$B" | awk '{sub(/^refs\/heads\//,"",$2); print $2}' | sort))"
-  nm="$(printf '%s\n' "$mortas" | grep -c .)"
-  if [ "$nm" -eq 0 ]; then
-    echo "  refs locais que o remoto nao tem (cemiterio): 0"
-  else
-    echo "  🔴 refs locais que o remoto NAO tem (cemiterio): $nm — rode: git fetch upstream --prune"
-    printf '%s\n' "$mortas" | sed 's/^/      /'
+if roda_braco 5; then
+  echo "branches do upstream (lidas do REMOTO, nao de refs locais):"
+  # 🔴 O nome da branch padrao e DERIVADO do symref do remoto, nunca `main`
+  # chumbado: o `snap_main` do daemon pede refs/heads/main de proposito, mas aqui
+  # o conjunto e todas as branches, e chumbar o nome quebraria num repo cuja
+  # padrao seja outra. Sem symref legivel, cai em `main` e DIZ que caiu.
+  DEFAULT_BR="$(git ls-remote --symref "https://github.com/$REPO.git" HEAD 2>/dev/null \
+    | sed -n 's|^ref: refs/heads/\([^ \t]*\).*|\1|p' | head -1)"
+  if [ -z "$DEFAULT_BR" ]; then
+    DEFAULT_BR=main
+    echo "  (symref ilegivel — assumindo '$DEFAULT_BR' como padrao; a contagem de commits pode mentir)"
   fi
+  # a base das contagens e o tip da branch padrao lido no braco 1, nao um ref local
+  sha_main="${M:-}"
+  B="$(git ls-remote --heads "https://github.com/$REPO.git" 2>/dev/null)"
+  if [ -z "$B" ]; then
+    na "nao consegui ler as branches de $REPO (git ls-remote)"
+  else
+    nb="$(printf '%s\n' "$B" | grep -c .)"
+    echo "  denominador: $nb branch(es) no remoto"
+    printf '%s\n' "$B" | while read -r sha ref; do
+      nome="${ref#refs/heads/}"
+      if git cat-file -e "$sha" 2>/dev/null; then
+        quando="$(git log -1 --format=%ad --date=format-local:'%d/%m %H:%M' "$sha")"
+        if [ "$nome" = "$DEFAULT_BR" ]; then extra=""
+        else
+          n="$(git rev-list --count "$sha" "^$sha_main" 2>/dev/null)"
+          extra="  ${n:-?} commit(s) sobre $DEFAULT_BR"
+        fi
+        echo "    ${sha:0:8}  $nome   tip de $quando$extra"
+      else
+        echo "    ${sha:0:8}  $nome   🔴 tip NAO esta neste checkout — ha commit novo. rode: git fetch upstream --prune"
+      fi
+    done
+    # 🔴 O laco de cima e CANO, logo subshell: contador posto ali dentro se perde
+    # (medido em 29/11 — ver a nota do braco 2). O veredito do `--sem-api` precisa
+    # de um contador, entao ele e derivado numa segunda passada, no shell
+    # principal. Custo: zero rede — `git cat-file` e local.
+    for sha in $(printf '%s\n' "$B" | awk '{print $1}'); do
+      git cat-file -e "$sha" 2>/dev/null || mexeu=$((mexeu+1))
+    done
+    # cemiterio: ref local de rastreamento que o remoto nao tem mais
+    mortas="$(comm -23 \
+      <(git for-each-ref --format='%(refname:short)' "refs/remotes/upstream" | sed 's|^upstream/||' | sort) \
+      <(printf '%s\n' "$B" | awk '{sub(/^refs\/heads\//,"",$2); print $2}' | sort))"
+    nm="$(printf '%s\n' "$mortas" | grep -c .)"
+    if [ "$nm" -eq 0 ]; then
+      echo "  refs locais que o remoto nao tem (cemiterio): 0"
+    else
+      echo "  🔴 refs locais que o remoto NAO tem (cemiterio): $nm — rode: git fetch upstream --prune"
+      printf '%s\n' "$mortas" | sed 's/^/      /'
+    fi
+  fi
+else
+  pular 5 "branches do upstream"
 fi
 echo
+
+if [ "$MODO" = sem-api ]; then
+  if [ -n "$PULADOS" ]; then
+    echo "🔴 --sem-api: NAO foram lidos os bracos$PULADOS."
+    echo "   esta leitura NAO cobre issue nossa, PR dele nem comentario."
+  fi
+  if [ "$problemas" -gt 0 ]; then
+    echo "🔴 $problemas braco(s) N/A: nem a parte de custo zero pode ser afirmada."
+    exit 2
+  fi
+  # 🔴 O veredito vai no TEXTO, e o `rc` NAO e sobrecarregado. O contrato do `rc`
+  # aqui e so sobre integridade da leitura — 0 leu, 2 nao pode afirmar —, e
+  # misturar "o acervo mexeu" nele faria `rc=0` significar duas coisas
+  # diferentes, que e a familia do verde pelo motivo errado. Entao MEXEU sai com
+  # `rc=0`: a leitura funcionou, e o que ela diz esta escrito.
+  if [ "$mexeu" -gt 0 ]; then
+    echo "🔴 o acervo dele MEXEU. Rode a leitura completa: bash scripts/leitura-avulsa-do-upstream.sh"
+  else
+    echo "o acervo dele nao mexeu. NADA se afirma sobre os bracos pulados."
+  fi
+  exit 0
+fi
 
 if [ "$problemas" -gt 0 ]; then
   echo "🔴 $problemas braco(s) N/A: esta leitura esta INCOMPLETA."

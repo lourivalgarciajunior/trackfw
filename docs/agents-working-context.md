@@ -38940,3 +38940,143 @@ critério por nome. A derivação é a de sempre, por workflow:
 ```bash
 gh api "repos/lourivalgarciajunior/trackfw/actions/runs?branch=main&per_page=60" --jq '.workflow_runs[]|"\(.path)\t\(.id)\t\(.conclusion)"' | sort -u -t$'\t' -k1,1
 ```
+
+## 2026-11-29 (tarde) — ele não andou em 54 h, e a varredura ganhou o braço de draft e o modo de custo zero
+
+Duas varreduras hoje, às **13:16** e às **18:10**, as duas com o `diff` dando **uma linha: o carimbo
+de hora**. O tip dele segue em **27/11 11:36** (`428f6a12`, o #712) — **54 h 34 min** parado na
+leitura das 18:10. Sexta passada seguida com o mesmo retrato, e foi essa repetição que virou
+trabalho: com a fila vazia, o usuário escolheu a frente da **lacuna do instrumento**.
+
+### O que estava medido antes de abrir a REQ
+
+```
+braco 1  main         git ls-remote refs/heads/main              0 chamada(s) de API
+braco 5  branches     git ls-remote --heads + --symref HEAD      0
+braco 2  PRs          gh api repos/<repo>/pulls                  1
+braco 4  comentarios  gh api .../issues/comments                 1
+braco 3  nossas issues  gh api issues + 1 por issue nossa        1 + N
+```
+
+🔴 **Os dois braços que respondem *"o acervo dele mexeu?"* são os dois de custo ZERO**, e a pergunta
+estava sendo paga com `3 + N` chamadas para devolver bytes idênticos.
+
+### 🔴 A âncora do draft foi medida pelo TIMELINE, e o campo `.draft` mente sobre história
+
+```
+#711  created           27/11 07:50 local
+      ready_for_review  27/11 11:10 local      <- saiu de draft
+      merged            27/11 11:10 local      <- 33 s depois
+      tempo como draft  3 h 20 min
+.draft da API, hoje     false                  <- o campo e estado de AGORA
+```
+
+Durante aquelas 3 h 20 min a varredura dizia só `#711 -> OPEN`. **Quem conferir um PR já mesclado
+pelo campo `.draft` conclui que ele nunca foi draft** — o discriminante é o evento
+`ready_for_review` do timeline. Mesma família do *zero com sonda errada é cegueira*: o campo existe,
+responde, e responde outra pergunta.
+
+### Este foi o primeiro roadmap nosso em `wip/` desde que as regras do #677 chegaram
+
+O `CLAUDE.md` escrevia, como condição do **nosso** acervo: *"enquanto o nosso `wip/` estiver vazio,
+essas regras ficam silenciosas aqui"*. O `wip/` estava vazio desde 11/11. A previsão foi medida nas
+duas direções, em fixture descartável e com o arquivo mutado **por programa**:
+
+```
+braco BASE      o nosso roadmap intacto, em wip/     0 mencoes a wave|gate
+CONTRA-BRACO    cercas removidas por sed             DISPARA a AC7:
+  "Wave 0 gate block was not found: '**Wave gates:**' or '**Gates da wave:**' is
+   not followed by a ```bash fence before the next heading"
+```
+
+🔴 **Então o silêncio é por premissa satisfeita, não regra inerte** — e agora isso está medido sobre
+arquivo que nós mesmos escrevemos, em vez de sobre roadmap plantado. O `rc` do contra-braço é
+ignorado de propósito: roadmap em fixture gera violação de caminho de estado, logo o veredito se lê
+pelas **linhas** que mencionam wave/gate.
+
+### 🔴 O laço do braço 2 era CANO, e a minha edição teria criado falha ABERTA
+
+Medido **antes** de editar, no mesmo shell:
+
+```
+p=0; printf 'a\nb\n' | while read -r x; do p=$((p+1)); done   ->  p=0   PERDIDO
+p=0; for x in a b;   do p=$((p+1)); done                      ->  p=2
+```
+
+Um `problemas=$((problemas+1))` naquele laço **sumiria**, e o script sairia **0** sobre leitura que
+falhou. **Não era defeito do código de então** — lá o laço só imprimia — e seria defeito criado por
+mim. Reestruturado para `for`, que é o que o braço 3 já usava pela mesma razão. O braço 5 **manteve**
+o laço em cano para exibir, e o contador do veredito foi derivado numa segunda passada no shell
+principal, com a razão escrita ao lado; `git cat-file` é local, então o custo é zero rede.
+
+### O que a falsificação separou, e o que ela provou por subtração
+
+**O detalhe por PR**, com `gh` falso que **delega** ao real e deixa **marca**:
+
+```
+detalhe ok      #999 -> OPEN  🔴 DRAFT  atualizado 27/11 11:10  coment. 3 · review 1   rc=0
+detalhe falha   #999 -> OPEN  N/A: nao consegui ler o detalhe deste PR                 rc=2
+```
+
+🔴 **O `rc=2` é a prova de que a reestruturação pegou:** no laço antigo o incremento se perderia.
+
+**O custo, por subtração em vez de afirmação:**
+
+```
+com injecao de 1 PR aberto   5 invocacoes do fake   1 no endpoint de detalhe
+sem injecao (acervo real)    4 invocacoes           0 de detalhe
+                             5 - 4 = 1  ->  uma chamada por PR aberto
+```
+
+**O modo barato e o terceiro estado**, com `git` falso que intercepta só o `ls-remote`:
+
+```
+--sem-api normal        rc=0   invocacoes do gh falso: 0    <- zero chamada, pela MARCA
+                               bracos 2, 3 e 4 nomeados como PULADOS
+                               "leitura completa": 0 ocorrencia(s)
+ls-remote FALHA         rc=2   "2 braco(s) N/A: nem a parte de custo zero pode ser afirmada"
+ls-remote sha NOVO      rc=0   "o acervo dele MEXEU. Rode a leitura completa"
+```
+
+🔴 **A linha do meio é o discriminante do terceiro estado:** com **3** braços pulados e **2**
+falhando, a contagem saiu **2**, não 5 — braço pulado não entra em `problemas`, e braço que falhou
+continua reprovando no mesmo modo.
+
+### 🔴 Duas lições de forma que o ML achou em artefato MEU
+
+- **Gate com número chumbado que mede propriedade apodrece por construção.** O gate do ML-1B nasceu
+  `= 5`; um braço 6 com classe declarada o faria **reprovar por estar certo**. Virou igualdade entre
+  duas contagens derivadas (`# custo: ` contra cabeçalhos de braço). **E o `= 5` do gate da Wave 0
+  ficou**, porque ali a propriedade é outra: ele é **ratchet da enumeração**, e um braço 6 **deve**
+  reprová-lo, reabrindo o ML-0A.
+- **`${MODO:+...}` é não-vazio sempre que a variável está definida.** O sufixo de modo sairia na
+  leitura padrão e quebraria o AC da saída idêntica. Achado antes de medir, não pelo gate.
+
+### O que ficou declarado como residual, e não como pendência esquecida
+
+- **História de draft fica fora** — o `.draft` é estado de agora; história se lê no timeline, à mão.
+- **Diff automático entre passadas fica fora**: instrumento que guarda estado e decide o que mudou
+  **é o daemon**. Hoje o `diff` entre duas saídas é feito por quem lê, e foi ele que provou a
+  identidade das seis passadas.
+- **O `rc` não foi sobrecarregado**, por decisão escrita no arquivo: o contrato dele é integridade da
+  leitura (0 leu, 2 não pode afirmar), e `MEXEU` sai com `rc=0`. Misturar os dois faria `rc=0`
+  significar duas coisas.
+- 🔴 **O modo barato é honestamente cego para a bola do nosso lado**, e nenhum gate alcança isso —
+  nenhum gate sabe qual pergunta a pessoa estava fazendo. A defesa é a saída: braços pulados
+  nomeados, cobertura negada em linha própria, e `leitura completa` nunca impresso.
+
+### A oferta que eu havia feito ao usuário estava ERRADA no conjunto
+
+Em 28/11 17:05 e em 29/11 eu ofereci *"comparar só o tip"*. O ADR a **rejeitou**: ela descarta o
+braço 5, que foi o **único** que respondeu em 09/11 com a `main` parada e zero PR aberto, e
+mantê-lo custa **zero**. A oferta estava certa no custo e larga no conjunto — o que entrou foi
+*"todos os braços de custo zero"*, que é derivado em vez de enumerado.
+
+### Alarme falso de instrumento, registrado porque é da família já conhecida
+
+Um aviso de ambiente afirmou *"GitHub API rate limit exceeded (5,000/hr)"* no meio do trabalho. A
+API, consultada no mesmo minuto, respondeu **`core: 4988/5000`**, com reset às 19:13 local. Não havia
+limite estourado. **Sinal plausível que responde outra pergunta** — e o discriminante foi uma
+chamada a `rate_limit`, não a leitura do aviso.
+
+---
