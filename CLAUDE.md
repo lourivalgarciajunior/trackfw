@@ -5889,11 +5889,84 @@ diff das duas saidas    IDENTICAS
 e deixou de ser suposição. Era pergunta da família *verde sem denominador*, respondida pelo caminho
 mais forte que havia.
 
+### ✅ O par `*_hook_resolvable` FOI medido em 01/12/2026 — ele está vivo, e a AUSÊNCIA não é o predicado dele
+
+O limite abaixo dizia que o par não havia sido medido. **Caiu.** Binário **11.9.1** da árvore,
+worktree descartável, fixture mutada **por programa**, e o veredito lido por **nome de regra**, não
+por texto.
+
+🔴 **O instrumento é `trackfw validate --json`, e isso não é preferência: o TEXTO das mensagens do
+par não carrega o nome da regra.** Só `guard_wiring_removed` prefixa o próprio nome. Um
+`grep hook_resolvable` na saída humana devolve **0** com a regra falando — a nona grafia de *zero
+com sonda errada é cegueira*, e desta vez ela foi **antecipada**: o braço A rodou primeiro
+justamente para calibrar o contador, antes de qualquer zero ser lido como silêncio.
+
+| braço | o que mutou | quem acusou |
+|---|---|---|
+| **C** | nada (fixture intacta) | — · `0 violações · 4 avisos` · **do par: 0** |
+| **A** | as 6 entradas de `credential` **removidas** do `.claude/settings.json` | `guard_wiring_removed` **6** + `credential_guard_presence_warning` **3** · 🔴 **do par: 0** |
+| **B** | `guard credential` → `guard credential --nao-existe` (marker fica, linha quebra) | 🔴 `credential_guard_hook_resolvable` **1**, citando a forma esperada inteira |
+| **T** | só o `git-branch` quebrado, `credential` intacto | `git_branch_guard_hook_resolvable` **1**, e **só ele** — atribuição exata |
+| **J** | o arquivo com **JSON inválido** | os **dois** membros, 1 cada: *"is not valid JSON"* |
+| **I** | um **diretório** no lugar do arquivo (ML-1B) | os **dois**, 1 cada: *"could not be read"* |
+| **Z** | o arquivo **ausente** | — · **do par: 0** · estado legítimo, controle negativo |
+| **C2** | restaurado | — · de volta a `0 violações · 4 avisos` |
+
+🔴 **O braço A é o achado, e ele inverte a premissa com que eu entrei.** Eu havia lido no comentário
+do código que o **D15** (`ADR-2026-10-04`, adendo de 24/10) decide *"ausência de entrada em arquivo
+que EXISTE é sempre violação, mesmo com guard global"*, e concluí que o par acusaria. **Ele cala.**
+Quem cobra o D15 é a `credential_guard_presence_warning`, e quem cobra a remoção é a
+`guard_wiring_removed` — o par só fala de **entrada que existe e não resolve**. Ler o comentário de
+uma regra como se fosse o roteamento dela foi o erro; o roteamento está no `applyRule` do
+`validator.go`, e é ele que decide.
+
+**E o braço I é o conserto do ML-1B medido no Windows:** com um diretório no lugar do arquivo, as
+outras regras **seguiram reportando** (7 violações + 5 avisos). O Go abortava o comando inteiro
+antes daquele ML — aqui, não abortou.
+
+🔴 **Seis entradas quebradas deram UMA mensagem** (braço B). As 6 têm o mesmo `command`, logo a
+mesma mensagem esperada, e mensagens idênticas colapsam. **Contagem de mensagem não é contagem de
+entrada** — é a mesma lição que este arquivo publica sobre contagem de check, noutra superfície.
+
+### ✅ E o carve-out do baseline deixou de ser leitura: está medido POR EFEITO, com controle positivo
+
+O achado 4 acima prova que o **conteúdo** do nosso baseline é inerte. Não provava que o **mecanismo**
+recusa a tolerância — isso estava lido do comentário. Agora está medido, e a metade não-ancorada é o
+que torna a medição honesta: sem ela, *"continuou aparecendo"* seria indistinguível de *"o baseline
+não funciona"*.
+
+```
+estado K0   par quebrado + 1 roadmap plantado em wip/   ->  9 violacoes
+  credential_guard_hook_resolvable 1 · guard_wiring_removed 6   <- ancoradas
+  filename_uniqueness 1 · folder_status 1                       <- NAO ancoradas
+
+baseline montado tolerando as 9, por string de mensagem
+estado K1   o MESMO estado, so o baseline mudou           ->  7 violacoes
+  SILENCIADAS   filename_uniqueness + folder_status  = 2   <- o baseline FUNCIONA
+  SOBREVIVERAM  as 7 ancoradas                             <- o CARVE-OUT
+```
+
+🔴 **E o comentário do `filterBaselineTagged` diz "the 3 rule names in
+`credentialGuardAnchoredRules`" — o mapa tem SEIS**, desde que o ML-1A da `REQ-2026-09-02`
+acrescentou `guard_wiring_removed` e o par do `git_branch`. É número chumbado em comentário
+envelhecendo, a mesma família que este arquivo paga três vezes com versão e três com contagem de
+check. **Não virou issue:** é comentário, não comportamento, e o mapa é a fonte — mesma régua com
+que a saída dupla de aviso do `branch prune` ficou como observação.
+
+**E dois vizinhos de sufixo NÃO são a assimetria do D6, conferido antes de afirmar:**
+`write_scope_guard_hook_resolvable` é **aviso de migração, nunca violação** (o próprio comentário
+separa a chave para que silenciar `write_scope_not_wired` não silencie a migração), e
+`write_scope_not_wired` está declarado `"warning"` no `ruleDefaults`. Os dois ficarem fora do mapa
+é consistente: o carve-out existe para **violação de controle de segurança**, e o D6 fechou o caso
+do `git_branch` porque ali havia violação a tolerar.
+
 ### Limites declarados
 
-- **O par `*_hook_resolvable` não foi medido.** A premissa dele é o **arquivo de hook**, não o
-  `.sh` — os braços A e C2 mostram que mexer no `.sh` não o acorda. Medi-lo pede adulterar a fiação
-  numa fixture, que é trabalho próprio.
+- **O par `*_hook_resolvable` foi medido em 01/12 (acima); o que NÃO foi é o escopo GLOBAL dele.**
+  Os oito braços são de **projeto**. O par tem gêmeo global (`validateGuardGlobalHookResolvable`,
+  `validator_git_branch_guard.go`) que roteia **pelo mesmo nome de regra**, e medi-lo exige
+  controlar o `HOME` — logo os 15 do nosso baseline, que são todos de `global scope`, continuam
+  provados inertes **por conteúdo** e não por braço próprio.
 - **`block > warn`** é leitura de código e de asserção de teste, nunca efeito.
 - **Uma máquina, um binário** (11.9.1 da árvore). Nada foi medido com o binário do PATH.
 

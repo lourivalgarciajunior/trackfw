@@ -39281,3 +39281,77 @@ de saída que escrevi lá dentro); o `wip/` da árvore viva **nunca** foi tocado
 worktree —; árvore viva com `git status` em 0 linhas antes e depois; `validate` nos mesmos 4 avisos.
 
 ---
+
+## 2026-12-01 (tarde) — o par `*_hook_resolvable` caiu como limite, e eu entrei com a premissa errada
+
+O #369 mesclou às 16:09, a varredura do upstream deu **nada novo** (main `428f6a12` de 27/11, 0 PR
+aberto, nada esperando resposta nossa), e a fila ficou em zero outra vez. Entre quatro frentes de
+limite declarado, o usuário escolheu **medir o par `*_hook_resolvable`** — o último membro não
+medido da família ancorada de seis regras do guard.
+
+🔴 **Ele está vivo, e o limite caiu. Mas a premissa com que eu entrei estava ERRADA**, e é esse o
+registro que vale.
+
+### A premissa errada, e o mecanismo dela
+
+Eu li, no comentário de `validateGuardHookResolvable`, que o **D15** decide *"ausência de entrada em
+arquivo que EXISTE é sempre violação, mesmo com guard global"*, e montei o primeiro braço esperando
+que o par acusasse a remoção das entradas. **Ele calou.** Quem acusou foi a
+`credential_guard_presence_warning` (o D15) e a `guard_wiring_removed` (a remoção contra
+`origin/main`).
+
+**O erro de leitura tem nome: eu tratei o comentário DE UMA REGRA como o roteamento DELA.** O
+comentário descreve o contrato da família; quem decide sob qual nome de regra a mensagem sai é o
+`applyRule`/`applyRuleWarnOnly` do `validator.go`. Ler contrato onde se precisa de roteamento é a
+mesma classe do predicado mais estrito que o da regra, que já me fez publicar alarme falso em 10/11
+— só que ali eu inventei o predicado, e aqui eu peguei o predicado de outra regra.
+
+### O que salvou a medição: a calibração veio ANTES, e de propósito
+
+🔴 **O texto das mensagens do par NÃO carrega o nome da regra** — só `guard_wiring_removed` prefixa
+o próprio nome. Então `grep hook_resolvable` na saída humana devolve **0** com a regra falando.
+
+O que me poupou um dia de retrabalho foi a ordem: **eu rodei o braço de mutação primeiro para
+descobrir como a mensagem se parece, antes de ler qualquer zero como silêncio.** Isso não foi sorte
+— foi a lição de 30/11 e de 10/11 aplicada **preventivamente**, pela primeira vez. O instrumento que
+sobrou é `trackfw validate --json`, que propaga `rule` por item, e um script de atribuição que
+imprime o denominador e falha se os baldes não somarem.
+
+**É a nona grafia de *zero com sonda errada é cegueira*, e a primeira em que a cegueira foi
+antecipada em vez de descoberta depois.**
+
+### O ganho que não estava no pedido: o carve-out do baseline
+
+O achado 4 de 30/11 provava que o **conteúdo** do nosso `.trackfw-baseline.json` é inerte; que o
+**mecanismo** recusa tolerar as regras ancoradas estava **lido do comentário**, não medido. Hoje foi
+medido por efeito — e a parte que torna a medição honesta é a metade **não-ancorada**: sem ela,
+*"continuou aparecendo"* seria indistinguível de *"o baseline não funciona"*. Com baseline tolerando
+nove violações, as duas não-ancoradas sumiram e as sete ancoradas atravessaram.
+
+### Escopo negativo: duas coisas que NÃO viraram issue, e a régua
+
+O comentário do `filterBaselineTagged` diz *"the 3 rule names"* e o mapa tem **seis**. É número
+chumbado em comentário envelhecendo — a família que este repositório paga três vezes com versão e
+três com contagem de check —, **mas é comentário, não comportamento**, e o mapa é a fonte. Mesma
+régua com que a saída dupla de aviso do `branch prune` ficou como observação.
+
+E os dois vizinhos de sufixo (`write_scope_guard_hook_resolvable`, `write_scope_not_wired`) **não**
+são a assimetria que o D6 fechou: os dois são `"warning"` por desenho, e o carve-out existe para
+violação de controle de segurança. **Conferi antes de afirmar** — o candidato apareceu de passagem e
+morreu na leitura do `ruleDefaults`, que é onde ele tinha de morrer.
+
+### O hook recusou o meu `git checkout` de limpeza, e isso está certo
+
+Ao limpar a fixture eu digitei `git checkout -- <path>` no worktree, e o guard bloqueou: *"blocked —
+irreversibly discards uncommitted changes"*. **Não se contorna** — restaurei por **cópia** do backup
+e do arquivo da árvore, que não é descarte do git, e o `git status` do worktree voltou a 0 linhas
+antes de o worktree sair **sem `--force`**.
+
+### Higiene, por efeito
+
+Fixture viveu **só** no worktree descartável; o `.claude/settings.json` da árvore viva **nunca** foi
+tocado (6 entradas de `credential` + 1 de `git-branch` antes e depois) — e isto não é zelo, é que
+mutar o arquivo vivo desligaria a nossa própria cerca; `git status` em 0 linhas na árvore viva antes
+e depois; `validate` nos mesmos 4 avisos; worktree removido sem `--force`.
+
+---
