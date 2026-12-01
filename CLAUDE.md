@@ -3581,9 +3581,24 @@ o roteiro está escrito acima, e não só na memória da sessão.
 >   `set +eu` em .claude / .codex / .gemini   8 · 5 · 7 ocorrencia(s)
 > ```
 >
-> 🔴 **O passo 2 está BLOQUEADO, e por isso os 10 globais ficam:** `npm view trackfw version` dá
-> **11.7.0** e `git tag --contains 6b28e547` não devolve **nenhuma** tag. Não é defeito nem
-> esquecimento — é a propriedade já registrada de o escopo global viver **fora do git**.
+> 🔴 **Em 18/11 o passo 2 estava BLOQUEADO, e por isso os 10 globais ficaram:** `npm view trackfw
+> version` dava **11.7.0** e `git tag --contains 6b28e547` não devolvia **nenhuma** tag. Não era
+> defeito nem esquecimento — é a propriedade já registrada de o escopo global viver **fora do git**.
+>
+> ✅ **E ela DESBLOQUEOU: a sexta ocorrência da tripla fechou em 23/11/2026 às 12:23.** Derivado em
+> 01/12, pela própria regra, que é o que a torna regra:
+>
+> ```
+> npm view trackfw version          11.9.1   ·  trackfw do PATH  11.9.1
+> git tag --contains 6b28e547       v11.8.0 v11.8.1 v11.9.0 v11.9.1   <- o passo 2 abriu
+> mtime dos 5 arquivos PS/POSIX     23/11/2026 12:23   <- o passo 3 rodou
+> avisos de escopo global, hoje     0   (eram 10)
+> ```
+>
+> 🔴 **O tempo verbal acima era o defeito, não o número.** *"Está bloqueado"* apodreceu sozinho e
+> ficou **13 dias** afirmando o contrário do real, dentro da própria seção que manda derivar em vez
+> de chumbar. *"Em 18/11 estava"* não envelhece. É a quarta vez que esta regra se cobra neste
+> arquivo.
 >
 > **E a propriedade que o #687 entrega está medida por EFEITO, não lida do diff** — com a linha
 > legacy que ainda vive no `~/.claude/settings.json` servindo de controle, no mesmo minuto:
@@ -5960,13 +5975,139 @@ separa a chave para que silenciar `write_scope_not_wired` não silencie a migra�
 é consistente: o carve-out existe para **violação de controle de segurança**, e o D6 fechou o caso
 do `git_branch` porque ali havia violação a tolerar.
 
+### ✅ E o GÊMEO GLOBAL caiu no MESMO dia — doze braços, e o nome da regra NÃO distingue o escopo
+
+O limite logo abaixo, escrito às 18h de 01/12, durou menos de uma hora. Binário **11.9.1** da
+árvore, `HOME` **e** `USERPROFILE` controlados **só no processo da sonda**, fixture num home falso
+no scratchpad, home real conferido por hash nos **9** arquivos antes e depois.
+
+#### 🔴 O nome da regra não separa projeto de global — e isso se lê no `applyRule`
+
+```go
+// internal/validator/validator.go
+applyRule("credential_guard_hook_resolvable", append(credentialGuardHookMsgs,
+                                                     credentialGuardGlobalHookMsgs...), ...)
+applyRuleWarnOnly("credential_guard_hook_resolvable", append(legacy, globalLegacy...), ...)
+```
+
+As mensagens dos **dois escopos** entram no **mesmo** `applyRule`, sob o **mesmo** nome — e as
+irmãs de aviso (legado `.sh`, D18, D11, D2, matcher, probe) entram sob o mesmo nome também. Então
+atribuir só por regra **lumpa** projeto e global num balde único, e a mesma regra carrega
+**violação e aviso no mesmo run** (medido no braço G8b). O discriminante é o **texto**.
+
+#### A premissa de hoje: 7 dos 9 caminhos existem, e o canal do `.sh` está MORTO
+
+A lista é fechada e se **deriva** de `globalGuardConfigFiles` — **8 entradas**, 9 caminhos, porque o
+Kiro tem arquivo dedicado por guard (exceção ML-3B do `globalGuardConfigPath`):
+
+```
+EXISTE  .claude/settings.json   .codex/hooks.json   .gemini/settings.json
+        .cursor/hooks.json      .copilot/settings.json
+        .kiro/hooks/trackfw-credential-guard.json   (so `guard credential`)
+        .kiro/hooks/trackfw-git-branch-guard.json   (so `guard git-branch`)
+ausente .codeium/windsurf/hooks.json   .gemini/config/hooks.json
+referencia ao `.sh` (o scriptMarker)   0 em 7 de 7      <- o canal morreu por premissa
+```
+
+🔴 **E os 10 avisos D18-legacy que esta seção registrava em 18/11 NÃO EXISTEM MAIS**: os cinco
+arquivos PS/POSIX foram reescritos em **23/11/2026 12:23** — o passo 3 da tripla rodou —, e hoje a
+linha deles é a forma **exata** esperada. Sem isso, todo braço abaixo seria lido contra um acervo
+já sujo.
+
+#### Doze braços
+
+| braço | o que mutou | quem acusou |
+|---|---|---|
+| **CAL** | linha do credential inexata no `.claude` falso — **rodado PRIMEIRO**, para calibrar | `credential_guard_hook_resolvable` **1**, `global` |
+| **G1** | nada (as 7 cópias, hash idêntico ao real) | 0 violações · 4 avisos |
+| **G2** | home falso **vazio** | 🔴 **idêntico ao G1** |
+| **G3** | credential inexato nos **cinco** PS/POSIX | **5**, uma por CLI, cada uma nomeando o seu caminho |
+| **G4** | o par do Kiro, um arquivo por guard | **2** — cada regra no **seu** arquivo (exceção ML-3B) |
+| **G5** | JSON inválido no `.codex` | os **dois**, 1 cada: `is not valid JSON` |
+| **G6** | **diretório** no lugar do `.gemini/settings.json` | os **dois**: `could not be read` — e **5 regras distintas seguiram reportando** |
+| **G7** | `"type":"command"` invalidado no `.claude` | os **dois** (ramo ML-4B) |
+| **G8** | trecho do subcomando trocado por caminho | 🔴 **aviso**, não violação — ver abaixo |
+| **G8b** | o **valor inteiro** do `command` = caminho ancorado | violação `os.Stat` **+** aviso legado, **mesmo nome de regra** |
+| **G9** | `HOME` falso · `USERPROFILE` **real** | só o `.gemini` — ver abaixo |
+| **G10** | `USERPROFILE` **ausente** | **6 violações + 18 avisos** (ramo A7) |
+| **G11** | Windsurf e Antigravity plantados com JSON inválido | os **dois** × os **dois** caminhos = **4** |
+| **G12** | os mesmos dois ausentes (controle negativo) | 0 violações |
+
+Com G11, os **9 de 9** caminhos da lista fechada estão exercitados. 🔴 **A prova de que o 8º e o 9º
+são lidos usou JSON inválido de propósito**: esse ramo dispara **antes** de qualquer lógica de
+esquema, então ela não depende de eu acertar o schema do Antigravity (grupo) nem do Windsurf (flat)
+— e com G12 ao lado, ausência continua sendo silêncio legítimo.
+
+#### 🔴 G1 ≡ G2: fixture intacta e home VAZIO são indistinguíveis
+
+`0 violações · 4 avisos` nos dois. É a mesma propriedade estrutural dos braços C/Z do escopo de
+projeto, e a razão de o **CAL ter vindo primeiro** — pela segunda vez a calibração foi preventiva,
+não reparadora.
+
+#### 🔴 O G9 mede o `HOME` ≠ `%USERPROFILE%` do lado do VALIDADOR, num run só
+
+```
+homedir.Dir()          $HOME primeiro, os.UserHomeDir() como fallback
+agentconfig.*ConfigDir USERPROFILE no Windows (+ CLAUDE_CONFIG_DIR / CODEX_HOME)
+```
+
+Com `HOME` no falso e `USERPROFILE` no real, e os **dois** `.gemini` e `.claude` falsos quebrados:
+
+```
+~/.gemini/settings.json   ACUSA   <- lido por homedir.Dir -> HOME -> o falso
+~/.claude/settings.json   calado  <- lido por agentconfig -> USERPROFILE -> o REAL, intacto
+```
+
+**Dois homes no mesmo run**, nas duas direções. A seção do `HOME` ≠ `%USERPROFILE%` deste arquivo
+registra o mecanismo pelo lado do **escritor**; isto é o lado do **auditor**, e é por isso que
+mover só uma das variáveis não é sonda parcial — é outro estado.
+
+#### 🔴 A reconciliação do A7: 12 por regra = 4 funções × 3 CLIs
+
+```
+grep "global config directory cannot be resolved" internal/validator/*.go   12 sitios,
+                                                   TODOS em validator_git_branch_guard.go
+G10, por regra:  violacoes 3 (Claude Code · Codex CLI · Antigravity)
+                 avisos    9 (os 3 CLIs x 3 irmas warn-only)        3 + 9 = 12
+```
+
+O número não foi contado na saída e conferido depois: ele foi **derivado dos sítios de código** e
+bateu nas duas regras. A mensagem nomeia a variável (`%userprofile% is not defined`) e manda
+corrigi-la — falha **fechada**, que é o A7 do `ADR-2026-10-14` D3.
+
+#### 🔴 Duas sondas minhas erraram, e as duas pelo mesmo tipo de causa
+
+- **O G8 mediu outro ramo.** Eu troquei o **trecho** `trackfw guard credential --global` por um
+  caminho e esperava o ramo `os.Stat`. O `m.raw` é a **linha inteira**, que continua começando em
+  `set ErrorActionPreference`, logo `pathanchor.IsAnchored` dá **falso** e a função principal pula a
+  entrada como *"not our wiring"*. Quem falou foi a irmã de avisos legados — e o **texto** foi o
+  delator (`this script does not execute on Windows outside Git Bash`, que não é a redação da
+  função que eu tinha lido). O G8b troca o **valor inteiro** do campo e aí o ramo dispara.
+- **O meu discriminante de escopo era mais estreito que o código.** Eu classifiquei por
+  `"global scope"`, e o ramo A7 **não carrega esse literal** — diz *"global config directory"*. Com
+  uma marca só, o G10 inteiro (6 + 18) caiu no balde **"projeto"**. Os 12 sítios do texto vivem
+  todos no arquivo das funções globais, logo a mensagem é global por construção.
+
+🔴 **As duas são a família que este arquivo já paga em três grafias** — *predicado meu mais estreito
+que o da regra*, agora numa sonda e num contador no mesmo dia. **O instrumento durável não é a
+marca de texto: é o DELTA contra o braço intacto**, que não depende de marca nenhuma.
+
+#### Escopo negativo: dois números chumbados em comentário, e NÃO viram issue
+
+O comentário de `validateGuardGlobalHookResolvable` diz *"each of the 7 globalGuardConfigFiles"* e,
+duas vezes, *"closed, enumerable list (7 entries)"*; outro diz *"nothing in `trackfw validate` ever
+inspected these 6 files"*. **A lista tem 8 entradas.** É número chumbado envelhecendo — a família
+que este repositório paga três vezes com versão e três com contagem de check —, **mas é comentário,
+não comportamento**, e o mapa é a fonte. Mesma régua do *"the 3 rule names"* e da saída dupla de
+aviso do `branch prune`.
+
 ### Limites declarados
 
-- **O par `*_hook_resolvable` foi medido em 01/12 (acima); o que NÃO foi é o escopo GLOBAL dele.**
-  Os oito braços são de **projeto**. O par tem gêmeo global (`validateGuardGlobalHookResolvable`,
-  `validator_git_branch_guard.go`) que roteia **pelo mesmo nome de regra**, e medi-lo exige
-  controlar o `HOME` — logo os 15 do nosso baseline, que são todos de `global scope`, continuam
-  provados inertes **por conteúdo** e não por braço próprio.
+- 🔴 **O que NÃO foi medido é o veto por `block > warn` em escopo global, e os 15 do baseline por
+  braço próprio.** Os doze braços provam que o gêmeo global **fala** e sob qual nome; eles **não**
+  reproduzem as 15 mensagens que o nosso `.trackfw-baseline.json` carrega — aquelas apontam para
+  `C:\Indieexpert\...`, o caminho de 29/08, e seguem provadas inertes **por conteúdo** (achado 4) e
+  agora também pelo carve-out medido em K0/K1, não por uma a uma.
 - **`block > warn`** é leitura de código e de asserção de teste, nunca efeito.
 - **Uma máquina, um binário** (11.9.1 da árvore). Nada foi medido com o binário do PATH.
 
