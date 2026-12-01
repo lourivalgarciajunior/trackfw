@@ -119,6 +119,32 @@ silêncio do braço 2 não dizia nada sobre cerca. O que separou foi ler o **pre
 (`hasAnyNonPendingML`, `Wave0GateDiagnosisDetail`) e o **caso do teste do produto**, não insistir na
 sonda. *Zero com sonda errada é cegueira.*
 
+> ✅ **ISOLADO em 01/12/2026, e o isolamento REFUTOU o achado — a conclusão acima era falsa.** O
+> caminho escrito aqui foi percorrido: binário 11.9.1 da árvore, worktree descartável, fixture num
+> `wip/` criado só lá, veredito lido pelas **linhas** que mencionam gate/wave.
+>
+> ```
+> C  fixture INTACTA                    0 mencao(oes)   silencio — correto
+> A  as duas cercas fora, por NUMERO    1 mencao        ✗ ACUSA "gate block was not found"
+> B  a forma `Malformed` DO PRODUTO     1 mencao        ✗ ACUSA, a mesma mensagem
+> D  `sed` de PRIMEIRA ocorrencia       0 mencao(oes)   silencio — A SONDA ERRADA
+> ```
+>
+> 🔴 **A regra FALA sobre este documento**, nas quatro causas e sem corte. E a causa do silêncio é a
+> mais circular que esta casa registrou: **a sonda mutava a própria descrição dela.** Há **quatro**
+> ocorrências de `**Gates da wave:**` neste arquivo, e a primeira em ordem é a **linha 100** — dentro
+> da tabela de medição deste mesmo ML-0A, **dentro de cerca** (91–103), logo mascarada e invisível à
+> regra. O bloco real, na 171, ficava intacto.
+>
+> **Então o T3 do residual (ação 4) está FECHADO, e não por ter virado issue:** não há defeito a
+> levar. O isolamento era a pré-condição, e ele derrubou o achado — que é o desenho funcionando.
+> Detalhe, cadeia de decisão lida no fonte e a retratação explícita estão na seção
+> `✅ O roadmap_gate_coverage FALA sobre o nosso roadmap` do `CLAUDE.md`.
+>
+> 🔴 **E esta é a OITAVA grafia de *zero com sonda errada é cegueira* nesta casa** — a sétima está no
+> parágrafo logo acima, do mesmo dia. A diferença é que ali a sonda lia o objeto certo pelo caminho
+> errado; aqui ela **nunca tocou o objeto**.
+
 **Ação 3 — alvos de falsificação nas duas direções, por sítio.**
 
 | sítio | regressão (o carimbo volta) | regressão CONTRÁRIA |
