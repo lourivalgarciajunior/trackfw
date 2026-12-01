@@ -39355,3 +39355,65 @@ mutar o arquivo vivo desligaria a nossa própria cerca; `git status` em 0 linhas
 e depois; `validate` nos mesmos 4 avisos; worktree removido sem `--force`.
 
 ---
+
+## 2026-12-01 (noite) — o gêmeo global do par caiu no mesmo dia, e as duas sondas que erraram erraram igual
+
+O #370 mesclou às 18:19 e, com ele, o limite *"o gêmeo global não foi medido"* entrou no registro.
+O usuário mandou medi-lo em seguida, e ele **durou menos de uma hora**. O que vale aqui não é o
+resultado — ele está no `CLAUDE.md`, com os doze braços — é o que não se deriva do diff.
+
+### A descoberta que reordenou a medição inteira: o nome da regra não separa os escopos
+
+Eu entrei supondo que pudesse atribuir por nome de regra, como fiz à tarde no escopo de projeto. Não
+dá: o `applyRule` recebe `append(projeto, global...)` **sob o mesmo nome**, e as seis irmãs de aviso
+entram sob o mesmo nome também. Então o discriminante teve de ser o **texto** da mensagem — e foi aí
+que o instrumento me traiu duas vezes no mesmo dia.
+
+### Duas sondas erradas, mesma causa, e é a terceira grafia dela
+
+🔴 **Nas duas eu construí um predicado MAIS ESTREITO que o do código, e nas duas o sintoma foi um
+veredito plausível.**
+
+- A sonda do canal do `.sh` trocou o **trecho** do subcomando por um caminho e eu esperava o ramo
+  `os.Stat`. O `m.raw` é a **linha inteira** — ela continua começando em `set ErrorActionPreference`,
+  logo não está ancorada e a função principal pula a entrada. **O que delatou foi o TEXTO**: a
+  mensagem que voltou não era a redação da função que eu tinha lido. Se eu tivesse contado só
+  "apareceu mensagem do par: sim", teria registrado o ramo errado como medido.
+- O contador de escopo classificou por `"global scope"`, e o ramo A7 diz *"global config
+  directory"*. O braço inteiro — 6 violações e 18 avisos — foi para o balde **"projeto"**, que é um
+  veredito **errado e plausível**: ninguém olha duas vezes um número que parece razoável.
+
+**A lição que sobra não é "escolher melhor a marca".** É que marca de texto é estreita por
+construção, e o instrumento durável é o **delta contra o braço intacto** — que não depende de marca
+nenhuma. Foi o delta que me fez olhar o G10 de novo.
+
+### A calibração preventiva funcionou de novo, e agora são duas
+
+Pela segunda vez em dois dias o primeiro braço foi **quebrar de propósito para ver como a mensagem
+se parece**, antes de ler qualquer zero. E valeu: G1 (fixture intacta) e G2 (home falso vazio) saem
+**idênticos** — `0 violações · 4 avisos` —, então sem a calibração o silêncio do G1 não diria se a
+premissa está satisfeita ou se a regra está morta.
+
+### O achado de ambiente: a sexta ocorrência da tripla já havia fechado, e o arquivo dizia o contrário
+
+Ao montar a premissa eu esperava os **10 avisos de escopo global** que a seção da tripla registra, e
+vi **zero**. Não era regra calada: os cinco arquivos PS/POSIX do home foram reescritos em **23/11
+12:23** — o passo 3 rodou — e `git tag --contains 6b28e547` hoje devolve `v11.8.0+`, logo o passo 2
+desbloqueou. O `CLAUDE.md` afirmava *"o passo 2 **está** BLOQUEADO"* e ficou **13 dias** dizendo o
+contrário do real, **dentro da seção que manda derivar em vez de chumbar**. Corrigido para o passado
+datado; o que mudou foi o tempo verbal, não o número.
+
+🔴 **E isso só apareceu porque a premissa foi conferida antes de medir.** Uma sonda que assumisse o
+acervo de 18/11 teria lido os braços contra um estado sujo que já não existe.
+
+### Higiene, e por que ela é a parte não negociável desta medição
+
+O home real é a cerca de **todos** os projetos desta máquina, então mexer nele não é risco de
+fixture — é desligar a cerca. Nada foi escrito lá: fixture no scratchpad, `HOME` e `USERPROFILE`
+controlados **só no processo da sonda**, os **9** arquivos do home real conferidos por hash antes e
+depois (idênticos), e os dois caminhos que eu plantei no home falso — Windsurf e Antigravity —
+conferidos **ausentes** no real depois. `--install-missing` não foi usado em momento algum, e era a
+rota óbvia para gerar a fixture canônica do Antigravity: preferi provar que o caminho é lido por
+**JSON inválido**, que dispara antes de qualquer lógica de esquema e não exige o gerador.
+
+---
