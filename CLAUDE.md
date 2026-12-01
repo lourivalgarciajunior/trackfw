@@ -5969,7 +5969,7 @@ ramos — inclusive no que dizia `aguardando ele` quando **nós** falávamos por
 conclusão. Custo: **zero** chamada de API a mais (4 antes, 4 depois, provado por `gh` falso que
 delega e marca). Decidido na `ADR-2026-11-30`.
 
-### 🔴 O `roadmap_gate_coverage` do upstream NÃO fala sobre o nosso roadmap — oito braços, não isolado
+### ✅ O `roadmap_gate_coverage` FALA sobre o nosso roadmap — ISOLADO em 01/12/2026, e o silêncio era a minha sonda
 
 Achado em passagem, ao medir se as regras de `wip/` alcançam o nosso formato. **Este foi o primeiro
 roadmap nosso a entrar em `wip/` desde o #500**, então o derivável daquela seção
@@ -5990,16 +5990,59 @@ BRACO 1   arvore REAL, bloco real, ML nao-pendente       silencio  rc=0 · 4 avi
 
 🔴 **O corpo do braço 7 é exatamente o caso que o teste dele afirma ser `Wave0GateMalformed`**
 (`internal/roadmapdoc/wave0_gate_cause_test.go`, caso *"marcador sem cerca antes do proximo
-heading"*). Em isolamento acusa; dentro de um roadmap completo, cala. **Candidato não isolado:** a
-fronteira da onda, ou a cerca de uma onda **posterior** satisfazendo a Wave 0 — aquele documento tem
-bloco de gates em três ondas.
+heading"*). Em isolamento acusava; dentro de um roadmap completo, calava.
 
-**Consequência prática: o bloco de gates da Wave 0 não é guardado pelo `validate`** — quem o executa
-é o `trackfw barrier`. Um gate decorativo ali passaria com o `validate` verde.
+#### ✅ ISOLADO em 01/12/2026 — a regra ACUSA, e a tabela acima media a minha sonda
 
-🔴 **Não foi levado ao upstream, e a razão é regra desta casa:** achado em produto dele vira
-**issue**, nunca correção local — e issue **sem isolamento** foi o que custou o #497 e o #499. O
-caminho de isolamento está escrito no ML-0A da `REQ-2026-11-30`.
+A tabela dos oito braços **continua verdadeira como registro do que a sonda produziu**, e é por isso
+que ela fica. O que era falso é a conclusão. Medido com o binário **11.9.1** da árvore, em worktree
+descartável, com a fixture plantada num `wip/` criado só lá, e o veredito lido pelas **linhas** que
+mencionam gate/wave — nunca pelo `rc`, que sai 1 por violação de caminho de estado:
+
+```
+C  fixture INTACTA em wip/              0 mencao(oes)   silencio — correto, o gate real esta la
+A  as DUAS linhas de cerca removidas
+   por NUMERO (172 e 177)               1 mencao        ✗ ACUSA "gate block was not found"
+B  a forma `Malformed` DO PRODUTO
+   em 171..174 (header + blockquote)    1 mencao        ✗ ACUSA, a mesma mensagem
+D  `sed` de PRIMEIRA ocorrencia         0 mencao(oes)   silencio — A SONDA ERRADA
+```
+
+🔴 **A causa tem nome, e é a mais circular que este arquivo registra: a sonda mutava a própria
+descrição dela.** O roadmap tem **quatro** ocorrências de `**Gates da wave:**`, e a primeira em
+ordem de arquivo é a **linha 100** — dentro da tabela de medição do ML-0A, que descreve o braço 7 —,
+e ela está **dentro de cerca** (abre 91, fecha 103), logo **mascarada** e invisível à regra. O bloco
+real, na 171, ficava intacto:
+
+```
+linha 100   (`**GATES-MUTADO:**` + prosa em blockquote)  <- a sonda caiu AQUI, mascarada
+linha 171   **Gates da wave:**                           <- INTACTA
+```
+
+**A retratação, explícita:** esta seção afirmava *"o bloco de gates da Wave 0 **não** é guardado pelo
+`validate`"* e *"um gate decorativo ali passaria com o `validate` verde"*. 🔴 **As duas são falsas.**
+O `validate` guarda o bloco, nas quatro causas (`Absent`, `Malformed`, `Duplicate`, `Placeholder`),
+em `wip/`, **sem corte** — o `roadmapWave0Cutoff` isenta só o `roadmap_wave0_required`.
+
+**E a cadeia de decisão, lida no fonte antes da medição, é o que explica por que não havia mecanismo
+de silêncio:**
+
+```
+ParseGates(lines, w.Start, w.End)   e LIMITADO pela onda — `end` quebra no proximo `## `
+                                    e as nossas ondas SAO `## Wave N — …` (WaveHeadingRe)
+zero gates e LEGAL                  -> []GateCmd{}, nil
+quem decide entao e                 hasAnyNonPendingML(data)
+  os nossos 4 MLs em `✅ Done`       -> true  ->  Wave0GateAbsent
+```
+
+🔴 **Nada a levar ao upstream: não há defeito.** O escopo negativo desta casa manda achado em
+produto dele virar **issue**, e issue **sem isolamento** foi o que custou o #497 e o #499 — o
+isolamento foi feito, e ele **refutou o achado** em vez de confirmá-lo. É o desenho funcionando.
+
+**O que FICA, e vale além deste caso:** quando o documento **cita** o marcador que a sonda vai mutar,
+`sed` de primeira ocorrência mede a citação. **Mute por número de linha**, e **prove onde caiu** antes
+de ler qualquer veredito — foi a prova de mutação (`header na 171`, `cercas bash na Wave 0: 0`) que
+separou os quatro braços.
 
 ### 🔴 E a minha primeira sonda foi a ERRADA, pela sétima vez — `ParseGates` lê comando pelado
 

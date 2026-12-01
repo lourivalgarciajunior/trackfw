@@ -39217,3 +39217,67 @@ família do controle raso — o arranjo que valia antes da mudança pode deixar 
 e nada avisa.
 
 ---
+
+## 2026-12-01 — o isolamento do `roadmap_gate_coverage` REFUTOU o achado de ontem, e o 🔴 era meu
+
+O #367 e o #368 mesclaram em 30/11 (às 14:38 e 16:38), a fila foi a zero — `backlog 0 · wip 0`,
+**91 REQs todas `done`/`closed`**, nada a sincronizar —, e a pergunta foi *"o que podemos fazer
+agora?"*. O usuário escolheu, entre quatro frentes, **isolar o `roadmap_gate_coverage`**.
+
+🔴 **O isolamento derrubou o achado em vez de confirmá-lo, e isso é o resultado — não um fracasso.**
+A seção que publiquei em 30/11 afirmava, com 🔴 e em presente, que a regra *"NÃO fala sobre o nosso
+roadmap"* e que *"o bloco de gates da Wave 0 não é guardado pelo `validate`"*. **As duas eram
+falsas**, e viveram **um dia**.
+
+### O que o handoff carrega, porque não se deriva da seção do `CLAUDE.md`
+
+🔴 **A leitura do FONTE veio antes da fixture, e previu o resultado.** Antes de montar braço nenhum
+eu li `Wave0GateDiagnosisDetail`, `ParseWaves`, `ParseGates` e `hasAnyNonPendingML`, e a cadeia
+fechou sem deixar porta para silêncio: a região da onda é limitada pelo próximo `## ` (e as nossas
+ondas **são** `## Wave N — …`), zero gates é legal, e aí quem decide é o `hasAnyNonPendingML` — que
+com os quatro MLs em `✅ Done` devolve **true**. A conclusão *"não há mecanismo de silêncio, logo é a
+minha sonda"* foi **derivada**, e a medição por efeito só a confirmou. Isso é o inverso do hábito
+desta casa, e vale: quando o fonte não admite o sintoma, suspeite do instrumento antes de suspeitar
+do produto.
+
+**A hipótese publicada ontem morreu na primeira linha de código lida.** Eu havia escrito
+*"candidato: a cerca de uma onda **posterior** satisfazendo a Wave 0"*, e o `ParseGates` recebe
+`w.Start, w.End` — é limitado pela onda, por construção, com o comentário do próprio autor dizendo
+por quê. Candidato que não sobrevive a um `awk` no fonte não devia ter sido publicado como candidato.
+
+### A causa, e ela é a mais circular que esta casa registrou
+
+**A sonda mutava a própria descrição dela.** O roadmap tem **quatro** ocorrências de
+`**Gates da wave:**`; a primeira em ordem de arquivo é a **linha 100**, dentro da tabela de medição
+do ML-0A — a tabela que descreve o braço 7 —, e ela está **dentro de cerca**, logo mascarada. Um
+`sed` de primeira ocorrência mutava a frase que fala da sonda, nunca o gate.
+
+🔴 **É a OITAVA grafia de *zero com sonda errada é cegueira*, e a sétima é do dia anterior.** A
+diferença entre as duas é o que vale guardar: em 30/11 a sonda lia o objeto certo pelo caminho errado
+(`sed` deixando comando pelado, que o `ParseGates` lê como comando); em 01/12 ela **nunca tocou o
+objeto**. O remédio é o mesmo nos dois casos e agora está escrito como regra: **mute por número de
+linha, e prove onde caiu** antes de ler veredito.
+
+### O custo de forma, que é o mais caro
+
+A seção nasceu com cabeçalho 🔴 em **presente** — *"NÃO fala sobre o nosso roadmap"* —, e por um dia
+toda varredura de *"o que está em aberto"* devolveu como pendência **nossa** algo que não existia. É
+exatamente a família que este arquivo já publica quatro vezes (*"Datado e no passado não envelhece.
+Presente envelhece"*), e eu a cometi **no mesmo commit** em que ela está citada. O conserto não foi
+apagar: a tabela dos oito braços fica, como registro do que a sonda produziu, com a retratação
+explícita ao lado.
+
+### O que isso diz sobre o escopo negativo
+
+🔴 **Não houve issue, e a razão é a melhor possível:** não há defeito. O escopo negativo manda achado
+em produto dele virar issue, e issue **sem isolamento** foi o que custou o #497 e o #499 — então o
+isolamento era pré-condição, e ele **refutou**. Se eu tivesse levado em 30/11, teria aberto issue
+sobre uma regra que funciona, com oito braços de evidência que mediam a minha própria prosa.
+
+### Higiene, por efeito
+
+Worktree descartável removido **sem `--force`** (e ele só saiu depois de eu limpar os quatro arquivos
+de saída que escrevi lá dentro); o `wip/` da árvore viva **nunca** foi tocado — a fixture viveu só no
+worktree —; árvore viva com `git status` em 0 linhas antes e depois; `validate` nos mesmos 4 avisos.
+
+---
