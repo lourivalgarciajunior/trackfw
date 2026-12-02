@@ -39506,3 +39506,53 @@ ferramenta se mede antes de ser commitada**, inclusive — e principalmente — 
 publicar como lição.
 
 ---
+
+## 2026-12-02 (tarde) — eu relatei três defeitos de filtro que eram um atraso, e a re-medição foi quem pegou
+
+O usuário mandou registrar *"as três ocorrências do filtro de runs"*. **Eu havia relatado as três
+errado**, e o registro que entrou no `CLAUDE.md` é a correção, não o que eu disse. O que não se deriva
+do diff é como o erro passou e o que o desfez.
+
+### O erro: eu classifiquei na classe que esta casa já sabe distinguir
+
+Eu vi três leituras incompletas da API em menos de uma hora e as chamei de *"o filtro de runs da API
+perde corrida — três grafias do mesmo defeito"*. Até escrevi ao usuário que, com três ocorrências,
+*"deixou de ser caso isolado"*.
+
+🔴 **Este arquivo já separa as duas classes, desde 13/11: ausência que cura é leitura; ausência que
+persiste é job que nunca existiu.** Eu tinha a régua e não a usei — porque três observações no mesmo
+dia **pareciam** padrão, e padrão dispensa de medir. Dispensou de medir a única coisa que importava.
+
+### O que desfez foi uma pergunta de uma linha, feita antes de escrever
+
+Antes de abrir a branch eu re-rodei as três consultas. As três se curaram: `total_count` da branch foi
+**5 → 7**, o do head foi **0 → 3**, e o run que *"faltava"* estava lá — junto de um
+`pr-closing-keyword.yml` que eu também não tinha visto. Uma causa só, e é atraso de indexação.
+
+🔴 **Segunda vez no mesmo dia que uma sonda minha derruba uma frase minha antes de ela ser commitada**
+— a primeira foi a causa do CR solto. A diferença entre as duas é instrutiva: na do CR solto eu parei
+na primeira sonda que **explicava** o que eu via; aqui eu parei no **número de ocorrências**, que não
+explica nada. Os dois atalhos têm a mesma forma — aceitar evidência que não discrimina.
+
+### O achado que sobrou é melhor que o que eu ia registrar
+
+*"O filtro é furado"* seria um defeito de ferramenta alheia, sem ação nossa. **`actions/runs` é
+eventualmente consistente, e `total_count` mente com número plausível** é uma regra de leitura que
+muda o que eu faço: contagem lida logo depois do evento é **piso, não censo**, e duas leituras
+separadas no tempo são o discriminante entre atraso e ausência real.
+
+E explica por que o censo acertou enquanto eu errava: ele lê `check-suites`, que estava à frente nas
+duas direções.
+
+### E o achado da manhã foi confirmado por consequência, em 7 h
+
+O push do merge abandonou — 902 s, `runner` vazio, ubuntu verde em 28 s ao lado —, então a janela que
+a leitura das 12h datava como fechada em **30/11 16:38** nunca havia fechado. 🔴 **A corrupção do meu
+re-run está hoje visível numa leitura que decide:** o run de 01/12 19:57 aparece como `VERDE` na lista
+do censo, e a tentativa 1 dele abandonou.
+
+**Não abri caso de gate por isso**, e a razão está no texto: é a **mesma** ocorrência medida pela
+consequência, não a segunda. O que ela acrescenta é o custo — a leitura errada durou 7 h e teria
+durado indefinidamente se o push seguinte tivesse saído verde.
+
+---

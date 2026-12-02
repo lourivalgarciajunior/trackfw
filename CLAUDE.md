@@ -2662,6 +2662,55 @@ na listagem, mas `attempt > 1` não diz **o que** a anterior concluiu. Hoje o ac
 ocorrência que moveu veredito; um gate nasceria descrevendo um caso. Se o sintoma voltar **por esta
 causa**, aí há caso para instrumento.
 
+##### ✅ E o dano foi CONFIRMADO POR CONSEQUÊNCIA em 7 h: a janela não havia fechado, e o push seguinte provou
+
+O bloco acima diz que o re-run datou o fechamento em **30/11 16:38** com a janela aberta. **Não era
+inferência — o run seguinte abandonou**, no primeiro push depois daquela leitura:
+
+```
+02/12 16:06  push  c3a74843  (o merge do PR #372)
+  shim-byte-identity (macos-latest)   cancelled   runner=[]              19:06:34Z->19:21:36Z = 902 s
+  shim-byte-identity (ubuntu-latest)  success     runner=[1000019177]                    28 s  <- controle
+  shim-byte-identity-gate             failure     runner atribuido                        5 s
+
+censo, no mesmo minuto    VERDE 4 · ABANDONADO 3 · DISPENSADO 5 · INDETERMINADO 0   (4+3+5=12)
+  ultimo abandono  02/12 16:06 c3a74843 · 0 run(s) mais novos
+  🔴 o run MAIS NOVO do conjunto e um abandono: a janela esta ABERTA.
+```
+
+🔴 **E a corrupção está agora VISÍVEL numa leitura que decide:** na lista do censo, o run de
+**01/12 19:57 (`cb11e0cb`) aparece como `VERDE`** — e a tentativa 1 dele abandonou em 902 s. Quem ler a
+janela por aquela linha vê um verde que não houve.
+
+**Então o fechamento que a leitura das 12h afirmava errou por dois dias**, e o que o provou não foi
+releitura nem sonda: foi o acervo andando. É a mesma forma do fechamento de 08/11, que esta seção
+registra como *"o vão era vão"* — com a diferença de que ali o engano veio do **tempo curto** e aqui
+veio de **mim**, por ter re-executado antes de ler.
+
+🔴 **Isto NÃO é a segunda ocorrência que o parágrafo acima pede para abrir caso de gate.** É a mesma
+ocorrência, medida pela consequência — e o que ela acrescenta é que o custo não é hipotético: a leitura
+errada sobreviveu **7 h** e teria sobrevivido indefinidamente se o push seguinte tivesse saído verde.
+
+##### 🔴 E o INDETERMINADO do censo foi exercitado pelo acervo real, 23 min antes
+
+Entre o push e a conclusão do run, o censo caiu no quarto balde — que estava em **0** em todas as
+leituras desta semana:
+
+```
+02/12 16:06  push  c3a74843  run=EM CURSO  INDETERMINADO: macos=EM CURSO
+                                           🔴 ANOMALIA: gate AUSENTE
+denominador 12 · VERDE 4 · ABANDONADO 2 · DISPENSADO 5 · INDETERMINADO 1   (4+2+5+1=12)
+```
+
+**A reconciliação fecha com o run em curso**, que é o que faz dele balde e não buraco. 🔴 **E o
+`gate AUSENTE` ali NÃO é a anomalia de 09/11:** o `shim-byte-identity-gate` depende do par por `needs`
+e ainda não havia nascido. Mesma saída de texto, causa outra — o discriminante é o `EM CURSO` ao lado.
+
+🔴 **E a derivação sobreviveu à janela ANDAR, no mesmo dia:** entre aquela leitura e a seguinte,
+`ABANDONADO` caiu de **3 para 2** porque um abandono velho **rolou para fora** da janela de 12 quando o
+run novo entrou — e o veredito **não mudou**, porque ele é derivado do último abandono, não dos baldes.
+É a propriedade medida em 14/11 funcionando sem ninguém a invocar.
+
 #### 🔴 O laço que esta seção publicava NÃO via abandono real — medido em 09/11/2026
 
 Ele lia `actions/runs/<id>/jobs` e selecionava por `macos`. A API devolveu conjunto **parcial**, em
@@ -2690,6 +2739,42 @@ foi lida como ausência de evento.
 | `macos cancelled` + `ubuntu success` + gate `failure` | **ABANDONADO (visível)** |
 | só `gate failure` | 🔴 **ABANDONADO (invisível)** — o caso que o laço antigo perdia |
 | `shim-byte-identity` `skipped` + gate `success` | **DISPENSADO** pelo #669 |
+
+##### 🔴 E o `actions/runs` é EVENTUALMENTE CONSISTENTE — três leituras do mesmo acervo em 02/12/2026, e `total_count` mente com número plausível
+
+Mesma família da subseção acima, em outro endpoint: **conjunto parcial, autoconsistente, sem nenhum
+sinal de incompletude.** Três consultas feitas minutos depois dos eventos, e as mesmas três ~20 min
+depois:
+
+```
+                                                     logo depois        ~20 min depois
+?branch=<docs/...>              total_count              5                   7
+  o run de local-gates em `pull_request`             AUSENTE             presente
+  um run de pr-closing-keyword.yml                   AUSENTE             presente
+?head_sha=<c3a74843>            total_count              0                   3
+?branch=main, head mais novo                       cb11e0cb            c3a74843  <- o merge
+commits/<sha>/check-suites      total_count              3                   4
+  o suite do quality.yml                       queued, runs=14      completed, runs=21
+```
+
+🔴 **O `total_count=0` é a forma plausível de errado**, e ela não convida a conferir: o commit tinha
+**3 check-suites** naquele instante, uma delas com 14 check-runs já registrados. Quem parasse ali
+concluiria *"o merge não disparou CI"* e iria investigar o workflow.
+
+🔴 **A atribuição que eu dei às três estava ERRADA, e a re-medição é quem a derrubou.** Eu as relatei
+como *"o filtro de runs da API perde corrida"* — defeito de filtro, três grafias. **São uma causa só, e
+é atraso:** as três se curam, e o run que "faltava" na primeira aparece. É a distinção que esta seção
+já faz em 13/11 entre as duas classes de ausência — **ausência que cura é leitura; ausência que
+persiste é job que nunca existiu** —, e eu classifiquei na classe errada antes de re-medir.
+
+**O instrumento que estava à frente nas DUAS direções é o `commits/<sha>/check-suites`**, o mesmo que
+a subseção acima já nomeia como o que funciona: ele mostrava o suite `queued` com 14 runs enquanto o
+`actions/runs` dizia zero. E é por isso que o **censo acertou** no mesmo minuto em que as minhas três
+consultas erravam — ele lê por check-suite.
+
+**A regra prática:** contagem de `actions/runs` lida logo depois do evento é **piso, não censo**. Para
+*"este commit disparou CI?"*, pergunte ao `check-suites` do commit. E **duas leituras separadas no
+tempo** são o discriminante entre atraso e ausência real — uma só não distingue as duas.
 
 🔴 **A seção NÃO sai quando a janela fecha** — foi o que se fez em 04/11, e quatro dias depois tudo
 teve de ser remedido do zero. A recorrência diz que a condição é **recorrente**, não um episódio; o
