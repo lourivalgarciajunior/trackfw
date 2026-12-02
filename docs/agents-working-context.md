@@ -39417,3 +39417,92 @@ rota óbvia para gerar a fixture canônica do Antigravity: preferi provar que o 
 **JSON inválido**, que dispara antes de qualquer lógica de esquema e não exige o gerador.
 
 ---
+
+## 2026-12-02 — o re-run muda o veredito do censo, e só foi medível porque a tentativa 1 foi capturada antes
+
+O usuário mandou re-executar o run do merge do #371, que havia abandonado no braço de macOS. O
+resultado está no `CLAUDE.md`, na subseção do critério de morte do censo. O que não se deriva do diff
+é **por que o achado existiu**.
+
+### A captura prévia é o que tornou o achado possível, e ela foi decidida por regra, não por sorte
+
+Antes do `gh run rerun` eu li a tentativa 1 por `attempts/1` e guardei os números — 902 s, `runner=[]`,
+`total_count=21`, o braço de `ubuntu-latest` verde ao lado. **Fiz isso porque este arquivo já registra
+que re-run muta o artefato**, em 13/11, quando um re-run meu tirou um job perdido do censo.
+
+🔴 **Sem aquela captura o achado não teria existido**, e não por falta de atenção: depois do re-run a
+listagem padrão não tem mais os 902 s, e a comparação *"antes · depois"* do censo seria indistinguível
+de *"o censo mudou de opinião sozinho"*. O registro de 13/11 pagou por si aqui.
+
+### O achado é de ORDEM, e ele não torna o censo mentiroso sobre a escassez
+
+A tentação é ler *"o instrumento está quebrado"*. Não está: o re-run só vira a classificação se a
+tentativa 2 **conseguir máquina**, logo o pool realmente voltou. O que ele passa a afirmar errado é o
+**histórico** — a data do fechamento e a contagem de runs limpos, que é justamente o número com que o
+censo tempera o próprio veredito.
+
+🔴 **Por isso a regra que ficou é de ordem de leitura, não de conserto de script:** censo **antes** do
+re-run. E a razão de não virar guarda está escrita junto: descobrir a tentativa anterior custa uma
+chamada por run, e `attempt > 1` não diz **o que** a anterior concluiu. Com uma ocorrência, um gate
+nasceria descrevendo um caso.
+
+### A quase-correção que a conferência derrubou, e ela é da família já registrada
+
+Na leitura do dia eu ia relatar que o `ha 6 dia(s)` da #707 estava errado — 25/11 a 02/12 são 7. **Não
+estava.** O `local_de` imprime **local** e o `idade_de` conta em **UTC**: 25/11 08:04 local é 11:04
+UTC, e a diferença dava 6 d 23 h, que a divisão inteira trunca em 6. Virou 7 na leitura seguinte, duas
+horas depois.
+
+🔴 **Dois campos do mesmo instrumento respondendo em fusos diferentes** é a família do *byte contra
+codepoint* e do *`wc -c` contra `.body|length`*: os dois estão certos e respondem perguntas diferentes.
+O discriminante foi ler a **função**, não comparar os dois números impressos. E a lição de relato é a
+que vale: **a data crua não envelhece; a idade em dias, sim** — então o relato leva as duas.
+
+---
+
+## 2026-12-02 (segundo ML) — o `cmp` contra blob deu vereditos opostos no mesmo commit, e a primeira causa que eu escrevi estava errada
+
+Achado **na verificação do ML anterior**, não numa medição planejada: ao conferir blob contra árvore —
+a lição *"o blob commitado não é o que eu testei"* — o `CLAUDE.md` deu `DIFEREM` e o handoff deu
+`IDENTICOS`, no **mesmo commit**. O resultado está no `CLAUDE.md`; o que não se deriva do diff é a
+sequência de erros que levou até ele.
+
+### Eu li o alarme na metade errada
+
+O `DIFEREM` do `CLAUDE.md` me pareceu o problema, e foi o que eu quase relatei. **É o normal** — e o
+instrumento é o que aquela própria seção condena. O `IDENTICOS` do handoff, que soa como alívio, é que
+era a anomalia a explicar.
+
+🔴 **Alarme que aparece na metade esperada passa despercebido.** Se os dois tivessem dado `DIFEREM` eu
+não teria olhado, e a assimetria continuaria lá — não porque esteja escondida, mas porque o veredito
+confortável não convida a conferir.
+
+### A primeira causa que eu escrevi foi falsificada por uma sonda minha, 4 minutos depois
+
+Eu publiquei, no texto do `CLAUDE.md`, que a causa era *"`core.autocrlf` não renormaliza caminho cuja
+entrada de índice já contém CR"* — propriedade grudenta, herdada de como o caminho entrou no índice.
+**Errado.** A sonda seguinte mostrou que **um CR solto no arquivo** já faz o git desistir de
+normalizar, e o par B/C fecha: o **mesmo caminho** troca de veredito duas vezes conforme o CR solto sai
+e volta.
+
+🔴 **O que me levou ao erro foi parar na primeira sonda que explicava o que eu via.** Ela explicava —
+blob plantado com CRLF sobreviveu a um `git add` —, e por isso pareceu suficiente. Faltava a pergunta
+de controle: *"e se eu TIRAR o CR solto, continua CRLF?"* A resposta é não, e ela só existe porque a
+sonda mexeu na variável em vez de observar um estado.
+
+O braço do blob plantado ficou **declarado como não reconciliado**, em vez de apagado ou promovido a
+mecanismo: `--cacheinfo` não é rota de trabalho real, e eu não sei por que ele se comportou assim.
+
+### E uma frase minha sobre CR solto também estava errada, no mesmo bloco
+
+Escrevi que num arquivo da família do `CLAUDE.md` *"o índice teria os CR soltos em outra forma"* — e o
+braço A diz o contrário: com CR solto o arquivo **não é normalizado**, logo o CR solto não é
+transformado em nada. A assimetria deste commit não é sobre **o que** acontece com o CR solto; é sobre
+**ter ou não ter um**.
+
+🔴 **Duas afirmações erradas no mesmo bloco de texto, as duas sobre o mesmo mecanismo, as duas escritas
+antes de medir.** A regra que sobra não é "escrever com mais cuidado": é que **frase sobre mecanismo de
+ferramenta se mede antes de ser commitada**, inclusive — e principalmente — quando é a que eu ia
+publicar como lição.
+
+---

@@ -1849,6 +1849,61 @@ arquivo já registra como *"instrumento errado"*: o git guarda LF e entrega CRLF
 **A regra prática: comparação de CONTEÚDO entre árvore e blob normaliza o fim de linha primeiro; comparação
 de FIM DE LINHA lê os bytes.** Os dois nunca pelo mesmo instrumento.
 
+##### 🔴 E o *"o git guarda LF"* acima é regra PLANA que não vale por arquivo — medido em 02/12/2026, nos dois arquivos do MESMO commit
+
+```
+medido no commit ed695824 (os numeros sao DAQUELE commit, nao de agora)
+                                  indice                arvore            cmp cru
+CLAUDE.md                         CR=0     LF=6336      CRLF=6336         🔴 DIFEREM
+docs/agents-working-context.md    CRLF=39461            CRLF=39461        IDENTICOS
+
+core.autocrlf  true   ·   check-attr text/eol  unspecified nos dois
+NUL  0 nos dois   ·   o git diffa os dois como TEXTO (+48/-0 e +42/-0)
+```
+
+🔴 **Mesmo commit, mesma configuração, nenhum `.gitattributes`, e o `cmp` contra o blob dá vereditos
+OPOSTOS.** Eu li o `DIFEREM` do `CLAUDE.md` como alarme antes de notar que o instrumento é o que esta
+seção já condena — e o `IDENTICOS` do handoff, que seria o alívio, é que era a anomalia.
+
+**A causa foi falsificada por efeito, em repositório temporário, nas duas direções e com o CR solto
+entrando e saindo do mesmo arquivo** — não lida da documentação do git:
+
+| braço | arquivo | índice |
+|---|---|---|
+| **1** | CRLF puro, índice virgem | **LF** — a regra plana vale aqui |
+| **A** | CRLF **+ 1 CR solto**, índice virgem | 🔴 **CRLF, não normalizou** |
+| **B** | o CR solto **removido**, re-adicionado | **LF** — voltou a normalizar |
+| **C** | o CR solto **de volta**, re-adicionado | 🔴 **CRLF** outra vez |
+
+🔴 **O discriminante é o CR SOLTO no arquivo: com um só, o `core.autocrlf=true` desiste de normalizar
+o arquivo inteiro.** O par B/C é o que prova, porque é o **mesmo caminho** trocando de veredito duas
+vezes conforme o CR solto sai e volta — não é herança de como ele entrou no índice.
+
+**E é exatamente o caso do handoff**, que tem **4** CR soltos de heredocs antigos: ele é CRLF no índice
+**por causa deles**, sem nenhuma história envolvida. O `CLAUDE.md` tem **0**, então normaliza. Nenhum
+dos três sinais óbvios distingue os dois — `core.autocrlf`, `check-attr` e "é texto" dizem a mesma
+coisa para ambos.
+
+🔴 **Limite declarado:** numa sonda anterior, um blob plantado por `hash-object --no-filters` +
+`update-index --cacheinfo` **sobreviveu** a um `git add` posterior sem CR solto nenhum. Não reconciliei
+aquele braço com o B, e ele **não** entra como mecanismo — `--cacheinfo` não é rota de trabalho real.
+O que está medido é o CR solto, três vezes.
+
+**Consequência prática, e ela não muda a regra, aperta-a:** não existe veredito esperado para `cmp`
+contra blob. Para **conteúdo**, normalize as duas pontas sempre — era o que a regra já mandava, e vale
+inclusive quando o arquivo é CRLF nas duas pontas. Para **fim de linha**, leia os bytes **do índice e da
+árvore**, que é a única rota que mostra a assimetria:
+
+```bash
+git show ":$f" | perl -e 'binmode(STDIN); local $/; my $d=<STDIN>; my $cr=()=$d=~/\r/g; my $lf=()=$d=~/\n/g; my $crlf=()=$d=~/\r\n/g; printf("CR=%d LF=%d CRLF=%d CR-solto=%d\n",$cr,$lf,$crlf,$cr-$crlf);'
+```
+
+🔴 **E a leitura retroativa é melhor que a que eu ia publicar.** Eu escrevi, antes de medir, que num
+arquivo da família do `CLAUDE.md` *"o índice teria os CR soltos em outra forma"* — e a sonda diz o
+contrário: **um CR solto já desliga a normalização do arquivo inteiro**, então arquivo com CR solto é
+CRLF no índice, ponto. A assimetria entre os dois arquivos deste commit não é sobre o que acontece com
+o CR solto; é sobre **ter ou não ter um**.
+
 #### 🔴 E `git show --name-only` num commit de MERGE disse 3 onde o merge trouxe 58
 
 Medido no commit deste próprio sync, `f1c0e7d8`, que tem **dois pais** — `cc035c80` nosso e `5c3bb296`
@@ -2558,6 +2613,54 @@ ultimo abandono   26/11 13:21  pull_request bd264783 · 0 run(s) mais novos que 
 
 🔴 **Limite que cai por USO vale mais que limite fechado por sonda plantada**, porque a fixture é o acervo de
 verdade. Os três braços estão medidos; o que não se exercitou ainda é conjunto **vazio** (`N` menor que 1).
+
+#### 🔴 E o veredito do censo depende de ALGUÉM TER RE-EXECUTADO um run — medido em 02/12/2026, pelo meu próprio re-run
+
+O parágrafo acima tirou o veredito da dependência do `N`. **Ele continua dependendo de outra coisa que
+não está no acervo: de a tentativa 1 de cada run ainda ser a corrente.** Medido no mesmo conjunto, no
+mesmo minuto, com o único fato entre as duas leituras sendo um `gh run rerun` meu:
+
+```
+antes    VERDE 3 · ABANDONADO 4    ultimo abandono  01/12 19:57  push cb11e0cb
+         🔴 o run MAIS NOVO do conjunto e um abandono: a janela esta ABERTA.
+depois   VERDE 4 · ABANDONADO 3    ultimo abandono  30/11 16:38  push 81779628
+         a janela FECHOU naquele run — 6 run(s) mais novos, 0 com abandono
+```
+
+🔴 **O que o re-run mudou NÃO foi a verdade sobre o pool — foi a DATA do fechamento e a contagem de
+runs limpos.** As duas pontas, no mesmo head `cb11e0cb`, com código byte a byte idêntico:
+
+```
+attempt 1   01/12 22:57:55Z -> 23:12:57Z   cancelled   runner=[]              = 902 s
+attempt 2   02/12 12:03:38Z -> 12:04:05Z   success     runner=[1000019129]    =  27 s
+            o braco de ubuntu-latest NAO foi refeito: success da attempt 1
+```
+
+O pool **voltou de verdade** — 27 s com runner é a segunda recuperação medida com número neste acervo
+(a primeira, 28 s e `runner=1000017337`, em 17/11 18:13). **E é isso que limita o dano:** um re-run só
+vira a classificação se a tentativa 2 **conseguir máquina**; com o pool ainda escasso, ela abandonaria
+também e o run continuaria `failure`. O instrumento não passa a mentir sobre a escassez.
+
+🔴 **O que ele passa a afirmar errado é o histórico, e em dois números:** o fechamento é datado em
+**30/11 16:38**, quando a janela seguia aberta por mais **27 h** — e o `6 run(s) mais novos, 0 com
+abandono` **inclui o run das 19:57, que abandonou**. A ressalva que o próprio censo imprime ao lado
+(*"6 run(s) limpos NÃO provam resolução"*) passa a ser calculada sobre um denominador **inflado**,
+logo ela tempera menos do que parece.
+
+**Segunda ocorrência da mutação neste acervo, e mais funda que a primeira:** em 13/11 um re-run meu
+tirou um **job perdido** do censo — mudou uma contagem. Esta mudou a **classificação da janela**, que é
+o veredito que o critério de morte publica.
+
+🔴 **A regra prática, e ela é de ORDEM:** leia o censo **antes** de re-executar qualquer run, nunca
+depois. Quem relê o acervo mais tarde encontra 3 abandonos e a janela fechada, e **a diferença é quem
+re-executou** — a tentativa 1 continua legível por `actions/runs/<id>/attempts/1`, que é de onde os
+902 s acima foram relidos, e é a única rota depois que a listagem padrão rolou.
+
+**Por que não virou guarda no script**, e isso é escopo, não preguiça: o censo lê `check-suites` do run
+**corrente**, e descobrir que houve tentativa anterior custa uma chamada por run — o `run_attempt` vem
+na listagem, mas `attempt > 1` não diz **o que** a anterior concluiu. Hoje o acervo tem **uma**
+ocorrência que moveu veredito; um gate nasceria descrevendo um caso. Se o sintoma voltar **por esta
+causa**, aí há caso para instrumento.
 
 #### 🔴 O laço que esta seção publicava NÃO via abandono real — medido em 09/11/2026
 
