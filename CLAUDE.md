@@ -1849,6 +1849,61 @@ arquivo já registra como *"instrumento errado"*: o git guarda LF e entrega CRLF
 **A regra prática: comparação de CONTEÚDO entre árvore e blob normaliza o fim de linha primeiro; comparação
 de FIM DE LINHA lê os bytes.** Os dois nunca pelo mesmo instrumento.
 
+##### 🔴 E o *"o git guarda LF"* acima é regra PLANA que não vale por arquivo — medido em 02/12/2026, nos dois arquivos do MESMO commit
+
+```
+medido no commit ed695824 (os numeros sao DAQUELE commit, nao de agora)
+                                  indice                arvore            cmp cru
+CLAUDE.md                         CR=0     LF=6336      CRLF=6336         🔴 DIFEREM
+docs/agents-working-context.md    CRLF=39461            CRLF=39461        IDENTICOS
+
+core.autocrlf  true   ·   check-attr text/eol  unspecified nos dois
+NUL  0 nos dois   ·   o git diffa os dois como TEXTO (+48/-0 e +42/-0)
+```
+
+🔴 **Mesmo commit, mesma configuração, nenhum `.gitattributes`, e o `cmp` contra o blob dá vereditos
+OPOSTOS.** Eu li o `DIFEREM` do `CLAUDE.md` como alarme antes de notar que o instrumento é o que esta
+seção já condena — e o `IDENTICOS` do handoff, que seria o alívio, é que era a anomalia.
+
+**A causa foi falsificada por efeito, em repositório temporário, nas duas direções e com o CR solto
+entrando e saindo do mesmo arquivo** — não lida da documentação do git:
+
+| braço | arquivo | índice |
+|---|---|---|
+| **1** | CRLF puro, índice virgem | **LF** — a regra plana vale aqui |
+| **A** | CRLF **+ 1 CR solto**, índice virgem | 🔴 **CRLF, não normalizou** |
+| **B** | o CR solto **removido**, re-adicionado | **LF** — voltou a normalizar |
+| **C** | o CR solto **de volta**, re-adicionado | 🔴 **CRLF** outra vez |
+
+🔴 **O discriminante é o CR SOLTO no arquivo: com um só, o `core.autocrlf=true` desiste de normalizar
+o arquivo inteiro.** O par B/C é o que prova, porque é o **mesmo caminho** trocando de veredito duas
+vezes conforme o CR solto sai e volta — não é herança de como ele entrou no índice.
+
+**E é exatamente o caso do handoff**, que tem **4** CR soltos de heredocs antigos: ele é CRLF no índice
+**por causa deles**, sem nenhuma história envolvida. O `CLAUDE.md` tem **0**, então normaliza. Nenhum
+dos três sinais óbvios distingue os dois — `core.autocrlf`, `check-attr` e "é texto" dizem a mesma
+coisa para ambos.
+
+🔴 **Limite declarado:** numa sonda anterior, um blob plantado por `hash-object --no-filters` +
+`update-index --cacheinfo` **sobreviveu** a um `git add` posterior sem CR solto nenhum. Não reconciliei
+aquele braço com o B, e ele **não** entra como mecanismo — `--cacheinfo` não é rota de trabalho real.
+O que está medido é o CR solto, três vezes.
+
+**Consequência prática, e ela não muda a regra, aperta-a:** não existe veredito esperado para `cmp`
+contra blob. Para **conteúdo**, normalize as duas pontas sempre — era o que a regra já mandava, e vale
+inclusive quando o arquivo é CRLF nas duas pontas. Para **fim de linha**, leia os bytes **do índice e da
+árvore**, que é a única rota que mostra a assimetria:
+
+```bash
+git show ":$f" | perl -e 'binmode(STDIN); local $/; my $d=<STDIN>; my $cr=()=$d=~/\r/g; my $lf=()=$d=~/\n/g; my $crlf=()=$d=~/\r\n/g; printf("CR=%d LF=%d CRLF=%d CR-solto=%d\n",$cr,$lf,$crlf,$cr-$crlf);'
+```
+
+🔴 **E a leitura retroativa é melhor que a que eu ia publicar.** Eu escrevi, antes de medir, que num
+arquivo da família do `CLAUDE.md` *"o índice teria os CR soltos em outra forma"* — e a sonda diz o
+contrário: **um CR solto já desliga a normalização do arquivo inteiro**, então arquivo com CR solto é
+CRLF no índice, ponto. A assimetria entre os dois arquivos deste commit não é sobre o que acontece com
+o CR solto; é sobre **ter ou não ter um**.
+
 #### 🔴 E `git show --name-only` num commit de MERGE disse 3 onde o merge trouxe 58
 
 Medido no commit deste próprio sync, `f1c0e7d8`, que tem **dois pais** — `cc035c80` nosso e `5c3bb296`

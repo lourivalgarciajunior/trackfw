@@ -39459,3 +39459,50 @@ O discriminante foi ler a **função**, não comparar os dois números impressos
 que vale: **a data crua não envelhece; a idade em dias, sim** — então o relato leva as duas.
 
 ---
+
+## 2026-12-02 (segundo ML) — o `cmp` contra blob deu vereditos opostos no mesmo commit, e a primeira causa que eu escrevi estava errada
+
+Achado **na verificação do ML anterior**, não numa medição planejada: ao conferir blob contra árvore —
+a lição *"o blob commitado não é o que eu testei"* — o `CLAUDE.md` deu `DIFEREM` e o handoff deu
+`IDENTICOS`, no **mesmo commit**. O resultado está no `CLAUDE.md`; o que não se deriva do diff é a
+sequência de erros que levou até ele.
+
+### Eu li o alarme na metade errada
+
+O `DIFEREM` do `CLAUDE.md` me pareceu o problema, e foi o que eu quase relatei. **É o normal** — e o
+instrumento é o que aquela própria seção condena. O `IDENTICOS` do handoff, que soa como alívio, é que
+era a anomalia a explicar.
+
+🔴 **Alarme que aparece na metade esperada passa despercebido.** Se os dois tivessem dado `DIFEREM` eu
+não teria olhado, e a assimetria continuaria lá — não porque esteja escondida, mas porque o veredito
+confortável não convida a conferir.
+
+### A primeira causa que eu escrevi foi falsificada por uma sonda minha, 4 minutos depois
+
+Eu publiquei, no texto do `CLAUDE.md`, que a causa era *"`core.autocrlf` não renormaliza caminho cuja
+entrada de índice já contém CR"* — propriedade grudenta, herdada de como o caminho entrou no índice.
+**Errado.** A sonda seguinte mostrou que **um CR solto no arquivo** já faz o git desistir de
+normalizar, e o par B/C fecha: o **mesmo caminho** troca de veredito duas vezes conforme o CR solto sai
+e volta.
+
+🔴 **O que me levou ao erro foi parar na primeira sonda que explicava o que eu via.** Ela explicava —
+blob plantado com CRLF sobreviveu a um `git add` —, e por isso pareceu suficiente. Faltava a pergunta
+de controle: *"e se eu TIRAR o CR solto, continua CRLF?"* A resposta é não, e ela só existe porque a
+sonda mexeu na variável em vez de observar um estado.
+
+O braço do blob plantado ficou **declarado como não reconciliado**, em vez de apagado ou promovido a
+mecanismo: `--cacheinfo` não é rota de trabalho real, e eu não sei por que ele se comportou assim.
+
+### E uma frase minha sobre CR solto também estava errada, no mesmo bloco
+
+Escrevi que num arquivo da família do `CLAUDE.md` *"o índice teria os CR soltos em outra forma"* — e o
+braço A diz o contrário: com CR solto o arquivo **não é normalizado**, logo o CR solto não é
+transformado em nada. A assimetria deste commit não é sobre **o que** acontece com o CR solto; é sobre
+**ter ou não ter um**.
+
+🔴 **Duas afirmações erradas no mesmo bloco de texto, as duas sobre o mesmo mecanismo, as duas escritas
+antes de medir.** A regra que sobra não é "escrever com mais cuidado": é que **frase sobre mecanismo de
+ferramenta se mede antes de ser commitada**, inclusive — e principalmente — quando é a que eu ia
+publicar como lição.
+
+---
