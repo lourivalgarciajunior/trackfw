@@ -2559,6 +2559,54 @@ ultimo abandono   26/11 13:21  pull_request bd264783 · 0 run(s) mais novos que 
 🔴 **Limite que cai por USO vale mais que limite fechado por sonda plantada**, porque a fixture é o acervo de
 verdade. Os três braços estão medidos; o que não se exercitou ainda é conjunto **vazio** (`N` menor que 1).
 
+#### 🔴 E o veredito do censo depende de ALGUÉM TER RE-EXECUTADO um run — medido em 02/12/2026, pelo meu próprio re-run
+
+O parágrafo acima tirou o veredito da dependência do `N`. **Ele continua dependendo de outra coisa que
+não está no acervo: de a tentativa 1 de cada run ainda ser a corrente.** Medido no mesmo conjunto, no
+mesmo minuto, com o único fato entre as duas leituras sendo um `gh run rerun` meu:
+
+```
+antes    VERDE 3 · ABANDONADO 4    ultimo abandono  01/12 19:57  push cb11e0cb
+         🔴 o run MAIS NOVO do conjunto e um abandono: a janela esta ABERTA.
+depois   VERDE 4 · ABANDONADO 3    ultimo abandono  30/11 16:38  push 81779628
+         a janela FECHOU naquele run — 6 run(s) mais novos, 0 com abandono
+```
+
+🔴 **O que o re-run mudou NÃO foi a verdade sobre o pool — foi a DATA do fechamento e a contagem de
+runs limpos.** As duas pontas, no mesmo head `cb11e0cb`, com código byte a byte idêntico:
+
+```
+attempt 1   01/12 22:57:55Z -> 23:12:57Z   cancelled   runner=[]              = 902 s
+attempt 2   02/12 12:03:38Z -> 12:04:05Z   success     runner=[1000019129]    =  27 s
+            o braco de ubuntu-latest NAO foi refeito: success da attempt 1
+```
+
+O pool **voltou de verdade** — 27 s com runner é a segunda recuperação medida com número neste acervo
+(a primeira, 28 s e `runner=1000017337`, em 17/11 18:13). **E é isso que limita o dano:** um re-run só
+vira a classificação se a tentativa 2 **conseguir máquina**; com o pool ainda escasso, ela abandonaria
+também e o run continuaria `failure`. O instrumento não passa a mentir sobre a escassez.
+
+🔴 **O que ele passa a afirmar errado é o histórico, e em dois números:** o fechamento é datado em
+**30/11 16:38**, quando a janela seguia aberta por mais **27 h** — e o `6 run(s) mais novos, 0 com
+abandono` **inclui o run das 19:57, que abandonou**. A ressalva que o próprio censo imprime ao lado
+(*"6 run(s) limpos NÃO provam resolução"*) passa a ser calculada sobre um denominador **inflado**,
+logo ela tempera menos do que parece.
+
+**Segunda ocorrência da mutação neste acervo, e mais funda que a primeira:** em 13/11 um re-run meu
+tirou um **job perdido** do censo — mudou uma contagem. Esta mudou a **classificação da janela**, que é
+o veredito que o critério de morte publica.
+
+🔴 **A regra prática, e ela é de ORDEM:** leia o censo **antes** de re-executar qualquer run, nunca
+depois. Quem relê o acervo mais tarde encontra 3 abandonos e a janela fechada, e **a diferença é quem
+re-executou** — a tentativa 1 continua legível por `actions/runs/<id>/attempts/1`, que é de onde os
+902 s acima foram relidos, e é a única rota depois que a listagem padrão rolou.
+
+**Por que não virou guarda no script**, e isso é escopo, não preguiça: o censo lê `check-suites` do run
+**corrente**, e descobrir que houve tentativa anterior custa uma chamada por run — o `run_attempt` vem
+na listagem, mas `attempt > 1` não diz **o que** a anterior concluiu. Hoje o acervo tem **uma**
+ocorrência que moveu veredito; um gate nasceria descrevendo um caso. Se o sintoma voltar **por esta
+causa**, aí há caso para instrumento.
+
 #### 🔴 O laço que esta seção publicava NÃO via abandono real — medido em 09/11/2026
 
 Ele lia `actions/runs/<id>/jobs` e selecionava por `macos`. A API devolveu conjunto **parcial**, em

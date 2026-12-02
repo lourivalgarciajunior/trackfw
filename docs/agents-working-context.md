@@ -39417,3 +39417,45 @@ rota óbvia para gerar a fixture canônica do Antigravity: preferi provar que o 
 **JSON inválido**, que dispara antes de qualquer lógica de esquema e não exige o gerador.
 
 ---
+
+## 2026-12-02 — o re-run muda o veredito do censo, e só foi medível porque a tentativa 1 foi capturada antes
+
+O usuário mandou re-executar o run do merge do #371, que havia abandonado no braço de macOS. O
+resultado está no `CLAUDE.md`, na subseção do critério de morte do censo. O que não se deriva do diff
+é **por que o achado existiu**.
+
+### A captura prévia é o que tornou o achado possível, e ela foi decidida por regra, não por sorte
+
+Antes do `gh run rerun` eu li a tentativa 1 por `attempts/1` e guardei os números — 902 s, `runner=[]`,
+`total_count=21`, o braço de `ubuntu-latest` verde ao lado. **Fiz isso porque este arquivo já registra
+que re-run muta o artefato**, em 13/11, quando um re-run meu tirou um job perdido do censo.
+
+🔴 **Sem aquela captura o achado não teria existido**, e não por falta de atenção: depois do re-run a
+listagem padrão não tem mais os 902 s, e a comparação *"antes · depois"* do censo seria indistinguível
+de *"o censo mudou de opinião sozinho"*. O registro de 13/11 pagou por si aqui.
+
+### O achado é de ORDEM, e ele não torna o censo mentiroso sobre a escassez
+
+A tentação é ler *"o instrumento está quebrado"*. Não está: o re-run só vira a classificação se a
+tentativa 2 **conseguir máquina**, logo o pool realmente voltou. O que ele passa a afirmar errado é o
+**histórico** — a data do fechamento e a contagem de runs limpos, que é justamente o número com que o
+censo tempera o próprio veredito.
+
+🔴 **Por isso a regra que ficou é de ordem de leitura, não de conserto de script:** censo **antes** do
+re-run. E a razão de não virar guarda está escrita junto: descobrir a tentativa anterior custa uma
+chamada por run, e `attempt > 1` não diz **o que** a anterior concluiu. Com uma ocorrência, um gate
+nasceria descrevendo um caso.
+
+### A quase-correção que a conferência derrubou, e ela é da família já registrada
+
+Na leitura do dia eu ia relatar que o `ha 6 dia(s)` da #707 estava errado — 25/11 a 02/12 são 7. **Não
+estava.** O `local_de` imprime **local** e o `idade_de` conta em **UTC**: 25/11 08:04 local é 11:04
+UTC, e a diferença dava 6 d 23 h, que a divisão inteira trunca em 6. Virou 7 na leitura seguinte, duas
+horas depois.
+
+🔴 **Dois campos do mesmo instrumento respondendo em fusos diferentes** é a família do *byte contra
+codepoint* e do *`wc -c` contra `.body|length`*: os dois estão certos e respondem perguntas diferentes.
+O discriminante foi ler a **função**, não comparar os dois números impressos. E a lição de relato é a
+que vale: **a data crua não envelhece; a idade em dias, sim** — então o relato leva as duas.
+
+---
