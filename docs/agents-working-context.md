@@ -39606,3 +39606,49 @@ multiplica as chamadas de API e as leituras de check-suite. 🔴 **Não virou n�
 passada de wall-clock nesta máquina não é medida, e esta é uma.
 
 ---
+
+## 2026-12-03 (tarde) — a nota foi para a #664, e três armadilhas foram pegas antes do post
+
+O usuário mandou postar a nota. Ela está na
+[#664](https://github.com/kgsaran/trackfw/discussions/664#discussioncomment-20116070), e o conteúdo
+está no `CLAUDE.md`. O que não se deriva do diff é o que **não** foi postado e por que, e o que as
+três armadilhas ensinam.
+
+### 🔴 A armadilha que mais importa: `UTC` carimbado em valor já convertido para local
+
+O rascunho dizia *"run 47111510665, **10:01 UTC**"*. O `created_at` cru é **13:01Z** — eu havia
+convertido para `-0300` e carimbado `UTC` em cima. **3 h de erro**, e o destino não era o usuário: era
+**post público**, lido por alguém em outro fuso, que não tem o valor cru para conferir.
+
+A regra de relato desta casa já cobre o mecanismo; o que esta grafia acrescenta é o **destino**. E o
+remédio que ficou publicado **não é atenção, é forma**: em post público não vai relógio, vai o **id do
+run**, que não tem fuso. As duas outras armadilhas (relógios misturados na mesma coluna; `len()` sobre
+`stdin` decodificado em cp1252 devolvendo byte como codepoint) estão no `CLAUDE.md` com a medição.
+
+🔴 **As três foram pegas ANTES do post, não depois** — e isso só aconteceu porque a regra *"releia o
+head entre medir e postar"* me fez reconferir a dispensa por efeito, e foi ali que o `created_at` cru
+apareceu ao lado do convertido. A conferência que eu ia fazer por outro motivo é que pegou.
+
+### O que NÃO foi postado, e por quê
+
+A **issue** sobre a assimetria `push`/`pull_request` continua **não aberta**, pela varredura do acervo
+dele que a refutou um dia antes: a D2 da `ADR-2026-11-06` e a AC1 da `REQ-2026-11-06` (`status: Done`,
+medida no #670 dele) decidem exatamente aquilo, e a REQ nasceu do nosso próprio relato. Precedente
+medido: o **#497**, que ele fechou sem merge por colidir com REQ dele já em implementação.
+
+Então a nota abre dizendo que **não é pedido** e declara a alavanca como **nossa**. O **ticket ao
+suporte do GitHub** está redigido e é do usuário mandar — é a conta dele. 🔴 Ele está no **scratchpad,
+que uma limpeza apaga**; se for para guardar, entra no repositório.
+
+### Por que o cabeçalho de 02/12 foi corrigido e não apagado
+
+Ele dizia *"o episódio que ele **encerra**"*, e `encerra` apodreceu em **18 h**. O bloco inteiro
+continua verdadeiro como fato datado — o verde de 02/12 saiu com `attempt=1`, e isso não envelhece —,
+então o que mudou foi o tempo verbal e um apontador para a reabertura. **Apagar levaria a medição que
+explica por que o `attempt` entrou no critério de merge.**
+
+🔴 **E a reabertura foi DERIVADA, não notada:** o laço que a seção publica (*"abandono mais novo que
+`c3a74843` reabre"*) disparou no primeiro push seguinte — que é o do merge do PR que publicou o
+fechamento. Critério que se cobra sozinho no dia seguinte é a única prova de que ele serve.
+
+---

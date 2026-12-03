@@ -2691,10 +2691,15 @@ veio de **mim**, por ter re-executado antes de ler.
 ocorrência, medida pela consequência — e o que ela acrescenta é que o custo não é hipotético: a leitura
 errada sobreviveu **7 h** e teria sobrevivido indefinidamente se o push seguinte tivesse saído verde.
 
-##### ✅ O último abandono fechou com `attempt=1` — e o episódio que ele encerra é o MAIOR do registro: 15 abandonos em 13 dias
+##### ✅ O verde de 02/12 fechou com `attempt=1`, e o episódio atrás dele era o MAIOR do registro — 🔴 mas ele NÃO acabou ali: reabriu em 03/12
 
-O abandono acima (02/12 16:06) é o último. O push que veio depois dele saiu verde **sem re-execução
-nenhuma**, e é essa palavra que faz deste fechamento outra coisa que o da leitura das 12h:
+> 🔴 **O cabeçalho deste bloco dizia *"o episódio que ele encerra"*, e a palavra `encerra` apodreceu em
+> 18 h** — o push do dia seguinte abandonou. O que está medido e não envelhece é o `attempt` daquele
+> verde e o tamanho do episódio atrás dele; **o fim do episódio não estava medido, e o texto o
+> afirmava**. A reabertura está no bloco *"O MESMO commit abandonou nas DUAS tentativas"*, abaixo.
+
+O abandono de 02/12 16:06 era o último **até 03/12**. O push que veio depois dele saiu verde **sem
+re-execução nenhuma**, e é essa palavra que faz deste fechamento outra coisa que o da leitura das 12h:
 
 ```
 02/12 16:53  push  14b159ba  (o merge do PR #373)   run 46957202867   attempt=1
@@ -2775,6 +2780,110 @@ e ainda não havia nascido. Mesma saída de texto, causa outra — o discriminan
 `ABANDONADO` caiu de **3 para 2** porque um abandono velho **rolou para fora** da janela de 12 quando o
 run novo entrou — e o veredito **não mudou**, porque ele é derivado do último abandono, não dos baldes.
 É a propriedade medida em 14/11 funcionando sem ninguém a invocar.
+
+##### ✅ O MESMO commit abandonou nas DUAS tentativas — a ressalva de 02/12 fechou, e com ela o limite do dano ao censo
+
+A reabertura foi **derivada, não notada**: o laço que esta seção publica (*"abandono mais novo que
+`c3a74843` reabre"*) disparou no primeiro push seguinte, que é o do merge do nosso #374 — o PR que
+publicou o fechamento. Medido no run `47121097629`, head `cb240185`, nas duas tentativas:
+
+```
+attempt 1   shim-byte-identity (macos-latest)   cancelled  runner=VAZIO            902 s
+            shim-byte-identity (ubuntu-latest)  success    runner=1000019288        27 s
+            shim-byte-identity-gate             failure    runner atribuido          3 s
+attempt 2   shim-byte-identity (macos-latest)   cancelled  runner=VAZIO            902 s
+            o MESMO head, codigo byte a byte identico, ~3 h depois
+censo no mesmo minuto   🔴 o run MAIS NOVO do conjunto e um abandono: a janela esta ABERTA
+```
+
+🔴 **Isto fecha a ressalva que o texto de 02/12 declarou sem medir**: ele dizia que um re-run só vira a
+classificação **se a tentativa 2 conseguir máquina**, e que com o pool ainda escasso ela abandonaria
+também. **Primeira ocorrência medida**, e ela limita o dano registrado naquele bloco pelo lado bom —
+**o censo não se corrompe nesta direção**: a corrupção exige tentativa 2 **verde**, e com o pool
+escasso o re-run não produz nem veredito falso.
+
+**O episódio, somado:** `19/11 (2) · 23/11 (3) · 25/11 (3) · 26/11 (2) · 27/11 (1) · 30/11 (3) ·
+02/12 (1) · 03/12 (1)` = **16 abandonos em oito dias distintos**, com verdes no meio. A enumeração de
+episódios que esta seção publica para em **17/11**; continua datada e incompleta, de propósito.
+
+###### 🔴 E o `re-run failed jobs` NÃO refaz o braço verde — a tentativa 2 lista um verde que não houve ali
+
+O quadro acima tem a prova por efeito, e ela não é cosmética:
+
+```
+attempt 1   ubuntu-latest   success  runner=1000019288   27 s
+attempt 2   ubuntu-latest   success  runner=1000019288   27 s   <- MESMO runner, MESMA duracao
+```
+
+**Runner e duração idênticos** querem dizer que o braço não correu de novo: o `re-run failed jobs`
+refaz **só o que falhou**, e o verde é **herdado**. Quem ler a tentativa 2 como *"a matriz inteira
+rodou"* lê um verde que aconteceu na tentativa 1. É a família do `attempt` que esta casa já põe no
+critério de merge — *verde herdado de corrida anterior não conta* —, agora **dentro** de um run em vez
+de entre runs, e o discriminante é o **id do runner**, não a conclusão.
+
+###### A dispensa do #669 medida por EFEITO num PR nosso, e a consequência da D2 nesta conta
+
+```
+run 47111510665 (PR #374, diff inerte: docs/ + CLAUDE.md da raiz)
+  classify                 success
+  shim-byte-identity       skipped     <- dispensado
+  shim-byte-identity-gate  success
+```
+
+A seção da dispensa afirma que ela é *"para PR de documentação pura"*; aqui está **medido num PR
+nosso**, e não só lido do `quality.yml`. 🔴 **A consequência, como fato e não como pedido:** com a
+**D2** da `ADR-2026-11-06` dele, a byte-identidade passa a ser medida **só no `push` para a `main`** —
+que nesta conta é exatamente o evento que abandona. Então, **para diff inerte, ela acaba não sendo
+medida em nenhum dos dois eventos**.
+
+**Isso NÃO é defeito do produto, e a mensagem do gate já é exata:** *"a byte-identidade do shim **NÃO
+foi verificada** nesta corrida"* — não verificada, não quebrada. A alavanca é **nossa** (a pergunta de
+atributo de conta ao suporte do GitHub), não dele.
+
+##### ✅ A nota foi postada na #664 em 03/12/2026, por ordem do usuário — e TRÊS armadilhas foram pegas ANTES do post
+
+[Comentário 20116070](https://github.com/kgsaran/trackfw/discussions/664#discussioncomment-20116070).
+Ela leva as rajadas, a bimodalidade, o re-run que não resolve, o braço herdado e a dispensa medida —
+e abre declarando que **não é pedido**: a D2 e a AC1 da `REQ-2026-11-06` (`status: Done`) estão lidas,
+e a alavanca fica declarada como nossa. É o mesmo escopo negativo que impediu a issue um dia antes.
+
+🔴 **As três armadilhas são de RELÓGIO e de ENCODING, e as três mentiriam em público:**
+
+| o que o rascunho dizia | o que era |
+|---|---|
+| *"run 47111510665, **10:01 UTC**"* | `created_at` cru é **13:01Z**; eu converti para local e carimbei `UTC` — **3 h** de erro |
+| tabela de recuperações com três relógios | **um local e dois UTC**, misturados na mesma coluna |
+| `codepoints=4669` numa sonda minha | é a contagem de **bytes**: `python -c` lendo `stdin` no Windows decodifica em **cp1252** |
+
+**A primeira é grafia nova da regra de relato**, e pior que as anteriores: o erro não ia para o
+usuário, ia para **post público** lido por alguém em outro fuso, onde ninguém tem o `created_at` cru
+para conferir. 🔴 **O remédio é estrutural, não atenção: em post público não vai relógio — vai o id do
+run**, que não tem fuso. Foi o que ficou publicado.
+
+**A terceira é a mesma família do `wc -c` contra `.body|length`**, agora com a unidade invertida:
+`len()` **sobre texto mal decodificado** devolve byte como codepoint, e **4669 é plausível** — é
+exatamente o total de bytes do arquivo. O veredito válido veio do `cmp`, que é **cego a encoding**:
+
+```
+corpo remoto x arquivo local   IDENTICOS apos normalizar o newline final
+                               4503 codepoints · 4669 bytes UTF-8 · excesso multibyte 166
+🔴 5/5   backtick 68/68   pipe 16/16      <- os marcadores que sofrem em transporte
+```
+
+###### A rota de verificação de comentário em Discussion, e o diff fantasma do `--jq`
+
+Comentário em Discussion **não tem rota no `gh pr`**: é GraphQL, `addDiscussionComment`, com o
+`discussionId` (não o número). O corpo vai por **arquivo**, que é a regra inviolável desta casa
+aplicada ao transporte:
+
+```bash
+gh api graphql -f query='mutation($d: ID!, $body: String!) { addDiscussionComment(input: {discussionId: $d, body: $body}) { comment { url } } }' -F d="<id>" -F body=@/c/Users/...
+```
+
+🔴 **O `-F body=@<caminho>` funciona SEM `MSYS_NO_PATHCONV`** — medido, na forma POSIX. E ao reler para
+conferir, **o `--jq` acrescenta um newline final**: a primeira comparação acusou `82a83` e **+1 byte**,
+que é diff **fantasma** e tem a cara exata de truncamento invertido. Normalize o newline final nas
+duas pontas antes do `cmp`; o `+1` que sobra é do instrumento, não do post.
 
 #### 🔴 O laço que esta seção publicava NÃO via abandono real — medido em 09/11/2026
 
