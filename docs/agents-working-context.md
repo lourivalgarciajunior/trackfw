@@ -39652,3 +39652,39 @@ explica por que o `attempt` entrou no critério de merge.**
 fechamento. Critério que se cobra sozinho no dia seguinte é a única prova de que ele serve.
 
 ---
+
+## 2026-12-03 (fim do dia) — o push do #375 abandonou, e a espera mediu o `status` do run
+
+O usuário mandou rodar o censo depois de o run concluir, e o resultado está no `CLAUDE.md`. O que não
+se deriva do diff é **como** a espera foi feita e por que ela produziu um achado que nenhuma leitura
+pontual produziria.
+
+### A espera registrou cada leitura, e foi isso que revelou a assimetria
+
+O script de espera (17 leituras, de 45 s) imprimiu `status` a cada passada. Com **uma** leitura eu
+teria visto `queued` e dito *"ainda na fila"*; com as **treze** seguidas, ao lado do carimbo de
+conclusão do braço de Ubuntu, a assimetria apareceu: **o run dizia `queued` com metade da matriz já
+verde há 5 minutos**, e só virou `in_progress` depois de o braço de macOS ser cancelado.
+
+🔴 **A lição é de desenho de instrumento, não de CI:** laço que registra cada passada custa o mesmo
+que laço que só devolve o fim, e entrega a série. Foi a série que mediu — não o veredito.
+
+### Três decisões do script que vieram de lições já pagas aqui
+
+- **`>` para arquivo, nunca cano** — o `| tail -8` de 13/10 deixou o arquivo com 0 bytes enquanto
+  tudo andava bem, e dez minutos de silêncio foram lidos como travamento.
+- **Teto de 30 min com `N/A` nomeado** — se o run não concluísse, ele diria *"nada afirmado aqui"* em
+  vez de devolver veredito sobre run em curso. Não foi exercitado: concluiu em 17 leituras.
+- **Jobs lidos antes do censo** — o discriminante é o `runner` e a duração, não a conclusão do run.
+
+### O que eu NÃO fiz, e isso é a parte que importa
+
+Quando o usuário pediu para registrar, o run ainda estava `queued` e eu **recusei escrever**, dizendo
+que não havia resultado. Era a única saída honesta: escrever ali seria afirmar veredito sobre run em
+curso, que é o balde `INDETERMINADO` do próprio censo.
+
+🔴 **E não houve re-execução nenhuma** para apressar o veredito — a ordem que o re-run de 02/12
+cobrou, quando a minha tentativa 2 datou um fechamento dois dias antes do real. O censo saiu de um
+`attempt=1`.
+
+---

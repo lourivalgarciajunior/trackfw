@@ -2803,8 +2803,54 @@ também. **Primeira ocorrência medida**, e ela limita o dano registrado naquele
 escasso o re-run não produz nem veredito falso.
 
 **O episódio, somado:** `19/11 (2) · 23/11 (3) · 25/11 (3) · 26/11 (2) · 27/11 (1) · 30/11 (3) ·
-02/12 (1) · 03/12 (1)` = **16 abandonos em oito dias distintos**, com verdes no meio. A enumeração de
+02/12 (1) · 03/12 (2)` = **17 abandonos em oito dias distintos**, com verdes no meio. A enumeração de
 episódios que esta seção publica para em **17/11**; continua datada e incompleta, de propósito.
+
+###### ✅ E o push do PR que publicou ISTO abandonou também — dois pushes consecutivos no mesmo dia
+
+Medido às 16:20 de 03/12, com o censo rodado **depois** de o run concluir e **sem re-execução
+nenhuma** — a ordem que o re-run de 02/12 cobrou:
+
+```
+run 47180595503 (quality.yml, push 38059b27, o merge do nosso #375)   attempt=1  failure
+  shim-byte-identity (macos-latest)   cancelled  runner=VAZIO                   902 s
+  shim-byte-identity (ubuntu-latest)  success    runner=1000019348               27 s
+  shim-byte-identity-gate             failure    runner atribuido                 3 s
+
+censo   VERDE 3 · ABANDONADO 3 · DISPENSADO 6 · INDETERMINADO 0   (3+3+6+0 = 12)
+        ultimo abandono: 03/12 16:02 push 38059b27 · 0 run(s) mais novos
+        🔴 o run MAIS NOVO do conjunto e um abandono: a janela esta ABERTA
+```
+
+🔴 **Assinatura idêntica à do run anterior, no mesmo dia e com 5 h de distância** — 902 s com
+`runner` vazio, braço de Ubuntu da mesma matriz verde em 27 s **com** runner. E a sequência do dia
+mostra a dispensa funcionando no meio: `push cb240185 ABANDONADO` → `PR d327c256 DISPENSADO` →
+`PR c389a75e DISPENSADO` → `push 38059b27 ABANDONADO`. **Os dois PRs de docs passaram verdes; os dois
+pushes abandonaram.**
+
+###### 🔴 E o `status` do RUN não é o estado dos jobs dele — medido pela espera, 13 leituras
+
+A espera registrou cada leitura, e é por isso que esta assimetria apareceu em vez de passar:
+
+```
+16:02:36   push disparado
+16:03:20   o braco de ubuntu-latest JA CONCLUIU (success, 27 s)
+16:08:02 … 16:17:20    run.status = queued      <- 13 leituras, com um job ja concluido
+16:17:51   o braco de macos e cancelado (902 s)
+16:18:06   run.status = in_progress             <- virou DEPOIS do cancelamento
+16:20:26   run.status = completed
+```
+
+🔴 **`queued` no nível do run não quer dizer "nada rodou ainda"** — quer dizer que **algum** job está
+na fila, e aqui era o de macOS esperando máquina enquanto o de Ubuntu já havia fechado 5 min antes. E
+o `in_progress` só apareceu **depois** do cancelamento, porque o job que passou a correr era o
+`shim-byte-identity-gate`, que depende do par por `needs`.
+
+**Consequência prática: esperar por `status != completed` funciona** — foi o que a espera fez —, **mas
+ler `status` como progresso dos jobs inverte a leitura**. Quem visse `queued` aos 6 min concluiria
+*"a corrida não começou"*, e metade da matriz já estava verde. É a mesma família do
+`updated_at − run_started_at` lido como duração de job: o campo existe, responde outra pergunta, e o
+valor não tem cara de errado.
 
 ###### 🔴 E o `re-run failed jobs` NÃO refaz o braço verde — a tentativa 2 lista um verde que não houve ali
 
