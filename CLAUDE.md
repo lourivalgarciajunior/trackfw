@@ -2691,6 +2691,71 @@ veio de **mim**, por ter re-executado antes de ler.
 ocorrência, medida pela consequência — e o que ela acrescenta é que o custo não é hipotético: a leitura
 errada sobreviveu **7 h** e teria sobrevivido indefinidamente se o push seguinte tivesse saído verde.
 
+##### ✅ O último abandono fechou com `attempt=1` — e o episódio que ele encerra é o MAIOR do registro: 15 abandonos em 13 dias
+
+O abandono acima (02/12 16:06) é o último. O push que veio depois dele saiu verde **sem re-execução
+nenhuma**, e é essa palavra que faz deste fechamento outra coisa que o da leitura das 12h:
+
+```
+02/12 16:53  push  14b159ba  (o merge do PR #373)   run 46957202867   attempt=1
+  shim-byte-identity (macos-latest)   success   runner=[1000019241]   20:04:14Z->20:04:56Z = 42 s
+  shim-byte-identity (ubuntu-latest)  success   runner=[1000019233]                        24 s
+  shim-byte-identity-gate             success   runner atribuido                            4 s
+
+censo em 03/12 09:52   VERDE 4 · ABANDONADO 2 · DISPENSADO 6 · INDETERMINADO 0   (4+2+6=12)
+  ultimo abandono  02/12 16:06 c3a74843 · 2 run(s) mais novos, 0 com abandono
+  a janela FECHOU naquele run — nenhum abandono depois dele.
+```
+
+🔴 **A diferença entre os dois fechamentos é o `attempt`, e é toda a diferença.** O de 12h veio de uma
+tentativa **2** minha e datou o fechamento **dois dias** antes do real; este é `attempt=1`, do push que
+seguiu o abandono, com o pool entregando máquina em **42 s** por conta própria. **O primeiro é artefato
+de leitura; o segundo é o acervo.**
+
+**Terceira recuperação medida com runner e número** neste acervo — 28 s em 17/11 18:13
+(`runner=1000017337`), 27 s na minha tentativa 2 de 02/12, 42 s agora. A faixa de recuperação é de
+**24 a 42 s**; a de abandono, 901–903 s. 🔴 **Nada no meio, nas três ocasiões** — é a mesma
+bimodalidade que o censo de 06/11 registrou em 99 braços, agora com três recuperações nomeadas.
+
+**E a ordem registrada acima foi aplicada na primeira oportunidade, sem precisar do remédio:** o censo
+foi lido **antes** de qualquer re-execução, e não houve nenhuma — o run saiu verde sozinho. A regra não
+custou nada no caso em que não era necessária, que é o teste mais honesto dela.
+
+🔴 **E o censo largo derruba o enquadramento de "janela" para este episódio.** Com `N=60` — 60 runs,
+de 19/11 11:41 a 02/12 16:53, baldes reconciliando (24 + 15 + 21 + 0 = 60):
+
+```
+15 abandono(s), em SETE dias distintos ao longo de 13 dias, com verdes no meio:
+  19/11  14:04  15:45                      (2)
+  23/11  12:15  13:27  19:03               (3)
+  25/11  09:48  14:38  15:12               (3)
+  26/11  13:21  14:40                      (2)
+  27/11  13:08                             (1)
+  30/11  12:02  14:39  16:38               (3)
+  02/12  16:06                             (1)   <- o ultimo
+```
+
+**É o maior episódio do registro, nos dois eixos.** O anterior era 09–11/11 — *"10 abandonos, 2 dias
+e 46 min"* —, e este tem **15 em 13 dias**. 🔴 **E ele NÃO é contíguo**, então a palavra *janela* mente
+aqui: não há vão a medir entre início e fim, há **sete rajadas** separadas por verdes. A enumeração de
+episódios que esta seção publica (*19/10 (1), 03/11 (10), 04/11 (1), 06/11 (4), 09–11/11 (10), 17/11
+(3)*) está **datada e incompleta** — ela para em 17/11, e desde então houve 15.
+
+🔴 **Por isso 2 runs limpos aqui valem MENOS que em qualquer leitura anterior desta seção, e o censo
+está certo em recusar:** *"'Fechou' aqui quer dizer 'sem abandono desde então', e nada mais."* Contra
+13 dias de intermitência, dois verdes é ruído — e o precedente que a própria mensagem cita (1 abandono
+em 76 braços ao longo de 15 dias) é justamente o caso em que verde prolongado não provou nada.
+
+**Reabrir continua derivável**, pelo mesmo laço: abandono mais novo que `c3a74843` reabre. 🔴 **O que
+NÃO se escreve aqui é "a condição acabou"** — o que está medido é o `attempt` do último verde e o
+tamanho do episódio atrás dele.
+
+🔴 **E eu escrevi este bloco antes do censo largo chegar, com o título *"a janela FECHOU DE
+VERDADE"*.** O `N=12` mostrava 2 abandonos e sugeria episódio curto; o `N=60` mostrou 15. **Mesma
+dependência do `N` que a seção acima documenta** — ela não afeta o veredito, que é derivado, mas afeta
+**tudo o que eu concluo sobre o tamanho do episódio**. Conclusão sobre episódio exige `N` largo;
+veredito, não.
+
 ##### 🔴 E o INDETERMINADO do censo foi exercitado pelo acervo real, 23 min antes
 
 Entre o push e a conclusão do run, o censo caiu no quarto balde — que estava em **0** em todas as

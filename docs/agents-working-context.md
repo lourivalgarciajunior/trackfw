@@ -39556,3 +39556,53 @@ consequência, não a segunda. O que ela acrescenta é o custo — a leitura err
 durado indefinidamente se o push seguinte tivesse saído verde.
 
 ---
+
+## 2026-12-03 — a janela fechou com `attempt=1`, e o censo largo derrubou o meu próprio título
+
+O usuário mandou registrar o fechamento. O resultado está no `CLAUDE.md`. O que não se deriva do diff
+é que **eu escrevi o bloco antes da medição larga chegar**, e o título que publiquei estava errado.
+
+### O que o `attempt=1` significa, e é a única coisa que eu tinha certo de saída
+
+Dois fechamentos em 24 h, e a diferença entre eles é uma palavra:
+
+- **02/12 12h** — `attempt=2`, minha, e datou o fechamento **dois dias** antes do real.
+- **02/12 16:53** — `attempt=1`, do push que seguiu o abandono, pool entregando em **42 s**.
+
+🔴 **O primeiro é artefato de leitura; o segundo é o acervo.** É por isso que o `attempt` entrou no
+critério de merge desta casa muito antes disto, e é a primeira vez que ele discrimina **dois
+fechamentos da mesma condição**, não um verde herdado.
+
+**E a ordem registrada ontem foi aplicada na primeira oportunidade sem precisar do remédio:** censo
+antes, zero re-execuções, run verde por conta. Regra que não custa nada no caso em que não é
+necessária é a que sobrevive.
+
+### 🔴 O erro: eu concluí sobre o EPISÓDIO a partir de um `N` curto
+
+Com `N=12` o censo mostrava **2** abandonos, e eu escrevi *"a janela FECHOU DE VERDADE"*. Com `N=60`
+são **15**, em sete dias distintos ao longo de **13 dias** — o maior episódio do registro, contra os
+*"10 abandonos em 2 dias e 46 min"* de 09–11/11.
+
+**A seção acima já documenta exatamente esta dependência**, e eu a li como se fosse só sobre o
+veredito: ela diz que o veredito é derivado e independente do `N`. **É** — e isso não protege nada do
+que eu concluo sobre o **tamanho** do episódio, que depende do `N` inteiramente. Ler a ressalva certa
+pela metade é a mesma forma do *predicado meu mais estreito que o da regra*.
+
+🔴 **E o enquadramento de "janela" não serve aqui:** o episódio não é contíguo, são sete rajadas
+separadas por verdes. Não há vão a medir entre início e fim, e a palavra sugere que haja.
+
+### O que isso faz com a leitura de "fechou"
+
+Contra 13 dias de intermitência, **2 runs limpos é ruído** — e o censo recusa declarar resolução por
+conta própria, citando o precedente de 1 abandono em 76 braços. O registro ficou com o que está
+medido: o `attempt` do último verde e o tamanho do episódio atrás dele. **Não** ficou com *"a condição
+acabou"*.
+
+### E o custo de medir largo está declarado
+
+O `censo-macos.sh 60` **estourou os 120 s** e foi para segundo plano. É consistente com o custo já
+registrado deste acervo (o agregador em ~470 s, criar processo no MSYS a 40–95 ms): cinco vezes o `N`
+multiplica as chamadas de API e as leituras de check-suite. 🔴 **Não virou número publicado** — uma
+passada de wall-clock nesta máquina não é medida, e esta é uma.
+
+---
