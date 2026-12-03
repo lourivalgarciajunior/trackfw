@@ -39688,3 +39688,35 @@ cobrou, quando a minha tentativa 2 datou um fechamento dois dias antes do real. 
 `attempt=1`.
 
 ---
+
+## 2026-12-03 (fecho do dia) — o pool voltou em 67 s, e a faixa que eu publiquei pela manhã era estreita
+
+O usuário mandou rodar o censo depois do run do push do #376. **Ele já havia concluído** quando eu
+fui ler, então não houve espera: o veredito é `VERDE`, com o braço de macOS recebendo runner em
+**67 s**. O conteúdo está no `CLAUDE.md`.
+
+### O que não se deriva do diff: por que a faixa valia uma emenda
+
+Pela manhã eu escrevi, em presente, *"a faixa de recuperação **é** de 24 a 42 s"* — e aquilo era o
+**máximo de três observações**, não uma propriedade. O quarto ponto (67 s) alargou para 24–67 s em
+**sete horas**.
+
+🔴 **O que sobreviveu é a bimodalidade**, e é ela que faz o instrumento funcionar: 67 s está a uma
+ordem de grandeza dos 901–903 s, então o discriminante (runner atribuído ou vazio) continua
+inequívoco. O que caiu foi só o **teto**, que eu não tinha medido e publiquei como se tivesse.
+
+**A emenda foi por marcação, não por reescrita:** o parágrafo de 02/12 ganhou `Com essas três` e um
+bloco apontando para o novo ponto. Reescrever o número original apagaria o registro de que a leitura
+estreita existiu — e é esse registro que explica por que o `Com essas três` está lá.
+
+### E o fechamento é do tipo que vale, pelo `attempt`
+
+`attempt=1`, do push que seguiu o abandono, sem re-execução nenhuma — o mesmo tipo do verde de 02/12
+16:53, e **não** o tipo que a minha tentativa 2 daquele dia produziu. A ordem *"censo antes de
+re-executar"* não custou nada outra vez, porque não houve o que re-executar.
+
+🔴 **E o censo recusou declarar resolução sozinho**, imprimindo o precedente de 1 abandono em 76
+braços. Contra 17 abandonos em oito dias, dois verdes é ruído — então o que ficou escrito é o
+fechamento **datado**, não a condição encerrada.
+
+---

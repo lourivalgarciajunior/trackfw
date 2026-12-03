@@ -2718,9 +2718,14 @@ seguiu o abandono, com o pool entregando máquina em **42 s** por conta própria
 de leitura; o segundo é o acervo.**
 
 **Terceira recuperação medida com runner e número** neste acervo — 28 s em 17/11 18:13
-(`runner=1000017337`), 27 s na minha tentativa 2 de 02/12, 42 s agora. A faixa de recuperação é de
-**24 a 42 s**; a de abandono, 901–903 s. 🔴 **Nada no meio, nas três ocasiões** — é a mesma
-bimodalidade que o censo de 06/11 registrou em 99 braços, agora com três recuperações nomeadas.
+(`runner=1000017337`), 27 s na minha tentativa 2 de 02/12, 42 s agora. **Com essas três**, a faixa de
+recuperação era de **24 a 42 s**; a de abandono, 901–903 s. 🔴 **Nada no meio, nas três ocasiões** — é
+a mesma bimodalidade que o censo de 06/11 registrou em 99 braços.
+
+> 🔴 **O `24 a 42 s` era o MÁXIMO de três pontos, e a quarta recuperação o alargou para 67 s** — em
+> 03/12 17:04, no bloco *"O pool voltou em 67 s"*, abaixo. A frase original dizia *"a faixa **é** de
+> 24 a 42 s"*, em presente, sobre três observações: **a bimodalidade sobreviveu, o limite superior
+> não.** Daí o `Com essas três` acrescentado acima.
 
 **E a ordem registrada acima foi aplicada na primeira oportunidade, sem precisar do remédio:** o censo
 foi lido **antes** de qualquer re-execução, e não houve nenhuma — o run saiu verde sozinho. A regra não
@@ -2885,6 +2890,35 @@ medida em nenhum dos dois eventos**.
 **Isso NÃO é defeito do produto, e a mensagem do gate já é exata:** *"a byte-identidade do shim **NÃO
 foi verificada** nesta corrida"* — não verificada, não quebrada. A alavanca é **nossa** (a pergunta de
 atributo de conta ao suporte do GitHub), não dele.
+
+###### ✅ O pool voltou em 67 s no push seguinte — quarta recuperação, e a faixa de 24–42 s era estreita
+
+Medido às 17:37 de 03/12, no push do merge do nosso #376, com `attempt=1` e **sem re-execução
+nenhuma** — o run já havia concluído quando o censo foi lido:
+
+```
+run 47191934492 (quality.yml, push b74d990d)   attempt=1  success
+  shim-byte-identity (macos-latest)   success  runner=1000019403    67 s   <- RECEBEU maquina
+  shim-byte-identity (ubuntu-latest)  success  runner=1000019402    27 s
+  shim-byte-identity-gate             success  runner atribuido      3 s
+
+censo   ultimo abandono: 03/12 16:02 push 38059b27 · 2 run(s) mais novos, 0 com abandono
+        a janela FECHOU naquele run
+```
+
+🔴 **A faixa de recuperação passou de 24–42 s para 24–67 s**, e é isso que faz este ponto valer
+registrado: `28 · 27 · 42 · 67`. **A bimodalidade continua intacta** — 67 s está a uma ordem de
+grandeza dos 901–903 s —, mas o limite superior que o bloco de 02/12 publicava **em presente** era o
+máximo de três observações, não uma propriedade. **Quatro pontos não fecham distribuição**; o que o
+quarto diz é que o teto não estava medido.
+
+**E o fechamento é do mesmo tipo que o de 02/12 16:53, não do tipo que eu produzi às 12h daquele
+dia:** `attempt=1`, do push que seguiu o abandono, com o pool entregando por conta própria.
+
+🔴 **O que NÃO está escrito aqui é *"a condição acabou"***, e quem recusa não é esta frase — é o
+censo, que imprime a ressalva ao lado citando o precedente de **1 abandono em 76 braços ao longo de
+15 dias**. Contra **17 abandonos em oito dias**, dois verdes é ruído. **Reabrir continua derivável, e
+o laço agora ancora aqui: abandono mais novo que `38059b27` reabre.**
 
 ##### ✅ A nota foi postada na #664 em 03/12/2026, por ordem do usuário — e TRÊS armadilhas foram pegas ANTES do post
 
