@@ -2751,6 +2751,13 @@ aqui: não há vão a medir entre início e fim, há **sete rajadas** separadas 
 episódios que esta seção publica (*19/10 (1), 03/11 (10), 04/11 (1), 06/11 (4), 09–11/11 (10), 17/11
 (3)*) está **datada e incompleta** — ela para em 17/11, e desde então houve 15.
 
+> 🔴 **O `15` e o `13 dias` deste bloco são de 02/12 e já caducaram — e a correção fica como MARCA,
+> não como reescrita**, porque é o bloco inteiro que explica por que *janela* é a palavra errada aqui.
+> Derivado em 04/12/2026, com `N=60`: **20 abandonos em NOVE dias distintos**, de 19/11 a 04/12, agora
+> com `03/12 (3)` e `04/12 (2)` ao fim da lista acima. 🔴 **E o `N=60` não alcança mais o começo:** ele
+> passou a começar em 20/11 19:26, então os **2** de 19/11 estão fora dele — ver o bloco *"O 20º
+> abandono, e a JANELA DO CENSO rolou"*, abaixo. Contagem lida de qualquer `N` é **piso**.
+
 🔴 **Por isso 2 runs limpos aqui valem MENOS que em qualquer leitura anterior desta seção, e o censo
 está certo em recusar:** *"'Fechou' aqui quer dizer 'sem abandono desde então', e nada mais."* Contra
 13 dias de intermitência, dois verdes é ruído — e o precedente que a própria mensagem cita (1 abandono
@@ -2964,6 +2971,60 @@ gh api graphql -f query='mutation($d: ID!, $body: String!) { addDiscussionCommen
 conferir, **o `--jq` acrescenta um newline final**: a primeira comparação acusou `82a83` e **+1 byte**,
 que é diff **fantasma** e tem a cara exata de truncamento invertido. Normalize o newline final nas
 duas pontas antes do `cmp`; o `+1` que sobra é do instrumento, não do post.
+
+##### 🔴 O 20º abandono, e a JANELA DO CENSO rolou para fora do início do episódio — 04/12/2026
+
+Medido às 12:38, no push do merge do nosso #378, com o censo lido **depois** da conclusão do run e
+**sem re-execução nenhuma** no meio — a ordem que o re-run de 02/12 cobrou:
+
+```
+run 47363931376 (quality.yml, push cca7d5cd)   attempt=1   failure
+  shim-byte-identity (macos-latest)   cancelled  runner=VAZIO                902 s
+  shim-byte-identity (ubuntu-latest)  success    runner=1000019545            21 s   <- controle
+  shim-byte-identity-gate             failure    runner atribuido              3 s
+
+censo N=12   VERDE 3 · ABANDONADO 5 · DISPENSADO 4 · INDETERMINADO 0   (3+5+4+0 = 12)
+             ultimo abandono: 04/12 12:21 push cca7d5cd · 0 run(s) mais novos
+             🔴 o run MAIS NOVO do conjunto e um abandono: a janela esta ABERTA
+```
+
+Assinatura idêntica às dezenove anteriores, e o braço de `ubuntu-latest` da **mesma matriz** verde em
+21 s **com** runner continua sendo o que prova que não é o conteúdo do job.
+
+🔴 **E o `N=60` revelou um limite que nenhuma leitura anterior desta seção tinha: a janela do censo
+ENVELHECE.** Ela agora começa em **20/11 19:26**, então os **2** abandonos de 19/11 caíram fora dela,
+e o `ABANDONADO 18` que ela imprime **não é o total do episódio**:
+
+```
+dentro do conjunto de 60   23/11 (3) · 25/11 (3) · 26/11 (2) · 27/11 (1)
+                           30/11 (3) · 02/12 (1) · 03/12 (3) · 04/12 (2)   = 18
+FORA do conjunto           19/11 (2)
+o episodio                 20 abandonos em NOVE dias distintos, 19/11 -> 04/12
+```
+
+**Isto APERTA a regra de 03/12 em vez de contradizê-la.** Ela dizia: *"Conclusão sobre episódio exige
+`N` largo; veredito, não."* 🔴 **O que caducou é a palavra `largo`**: o `N=60` era largo em 03/12 e
+**deixou de alcançar** o início do episódio em 04/12, sem que nada no acervo mudasse de natureza — só
+o tempo passou. Então **contagem lida de qualquer `N` é PISO, não censo do episódio**, e o `N` que
+basta se deriva: ele tem de alcançar um run **anterior** ao primeiro abandono, e isso se confere
+olhando a **primeira linha** da listagem, não o total.
+
+**O veredito continua intacto, e é por isso que ele é derivado:** `o run MAIS NOVO do conjunto e um
+abandono` não depende de `N` nenhum — foi a propriedade medida em 14/11 funcionando sem ninguém a
+invocar, pela terceira vez.
+
+###### Duas observações do dia, declaradas como observação e não como causa
+
+🔴 **A primeira corrida do próprio #378 foi VERDE no macOS.** `dbbaa6e7` às 11:19 saiu `VERDE`;
+`4801e291` às 11:42 **abandonou** — mesma PR, 23 min depois, e o segundo push foi o do registro no
+`CLAUDE.md`. **Declarado como coincidência de pool, não causa:** nada naquele diff toca o job, e a
+bimodalidade não tem nada no meio. Fica escrito porque é o custo real da escolha de pôr o registro na
+mesma PR, e ele aconteceu — não porque a causa esteja estabelecida.
+
+**E duas linhas de 20/11 aparecem como `run=failure` classificadas `VERDE`.** Não é inconsistência do
+censo: ele classifica o **par**, não o run. Ali o par passou e o run falhou por outro nome — e ler
+aquela coluna como veredito do par seria a mesma confusão que o `status` do run no lugar do estado dos
+jobs.
 
 #### 🔴 O laço que esta seção publicava NÃO via abandono real — medido em 09/11/2026
 
