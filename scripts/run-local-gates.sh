@@ -52,6 +52,7 @@ check-req-done-caducou-falsify.sh
 check-contorno-dos-shims-caducou.sh
 check-handoff-cobre-o-ciclo.sh
 check-roadmap-done-com-ml-pendente.sh
+check-leitura-avulsa-classe-de-custo.sh
 "
 
 # ---------------------------------------------------------------------------

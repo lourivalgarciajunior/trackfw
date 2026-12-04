@@ -39720,3 +39720,82 @@ braços. Contra 17 abandonos em oito dias, dois verdes é ruído — então o qu
 fechamento **datado**, não a condição encerrada.
 
 ---
+
+---
+
+## 2026-12-04 — o sexto braço do leitura-avulsa, o gate que o script declarava e não existia, e o `idade_de` que contava 24 h e escrevia `dia`
+
+**REQ-2026-12-04** · roadmap em `claude/done/` · ML-0A, ML-1A, ML-1B e ML-1C fechados.
+
+### Por que o ciclo existiu
+
+Às 10:10 de 04/12 o usuário pediu *"veja se kleber evoluiu"*. O `leitura-avulsa-do-upstream.sh`
+rodou, os **cinco** braços responderam, e a pergunta **não estava respondida**: a nossa nota da
+véspera vive numa **Discussion**, e nada no script lia Discussion. Eu supri a #664 **à mão** — o que
+reinstala a dependência de alguém lembrar, que é o defeito de 09/11 que fez o arquivo existir.
+
+E havia um segundo achado, da mesma causa: o comentário do `classe_do_braco` afirmava, desde 29/11,
+que a convenção de custo era *"verificada pelo gate da Wave 1"*. **Esse gate não existia** — nenhum
+`scripts/check-*.sh` contava cabeçalho de braço, e a única ocorrência de `custo: ` em gate era prosa
+dentro do `check-interpolated-path-in-python.sh`, sobre outro assunto.
+
+### O que não se deriva, e por isso fica escrito
+
+🔴 **O filtro óbvio do braço novo era o próprio defeito.** O protótipo com `closed == false`
+devolveu **`nossas ABERTAS: 0`**, porque **3 de 3** Discussions nossas estão fechadas — a #664 em
+22/11 16:13, a #525 e a #594 em 12/11 08:41. Zero ali é cegueira, não ausência. O braço **imprime o
+estado** e nunca filtra por ele, e a linha do denominador diz `ABERTAS E FECHADAS` de propósito.
+E a nossa nota entrou na #664 **onze dias depois** de ela ser fechada, o que virou sinal próprio na
+saída: `🔴 o ultimo comentario e POSTERIOR ao fechamento do fio`.
+
+🔴 **O `idade_de` contava períodos de 24 h e imprimia a palavra `dia`.** Achado na saída do braço
+recém-escrito, não por auditoria: a #664 saiu `ha 0 dia(s)` com a data de **ontem** ao lado, para
+**19 h 32 min** de decorrido. Medido na borda: `1 h`, `5 h`, `23 h` e `~24 h` davam **todos** `0
+dia(s)`. O predicado conta períodos; o leitor lê dia de calendário. A guarda que já existia garantia
+`?` para carimbo **ilegível** e **não alcançava** carimbo legível com menos de 25 h.
+
+🔴 **A unidade tinha de sair do chamador, não do helper.** Ela estava nos **quatro** sítios de
+chamada (`ha $(idade_de …) dia(s)`), então qualquer conserto interno imprimiria `ha 19 h dia(s)`.
+Hoje o helper devolve a unidade — `0 min`, `19 h`, `36 dia(s)`, `?`, e o estado novo `no futuro`
+para carimbo adiantado, que antes daria idade negativa.
+
+🔴 **O gate que eu escrevi para essa AC reprovou a árvore limpa, pela minha própria prosa.** O
+comentário que explica o conserto **cita** `` `ha $(idade_de …) dia(s)` ``, e o `grep` o casava —
+falso positivo permanente, a família da [#530](https://github.com/kgsaran/trackfw/issues/530). É a
+**segunda** vez neste mesmo script: o gate do `A BOLA E NOSSA`, em 30/11, precisou do mesmo filtro
+de comentário pela mesma causa. O braço `SEM o filtro` ficou na falsificação exatamente para provar
+que o filtro era necessário (`rc=1` em árvore limpa).
+
+🔴 **A derivação dos quatro gates do upstream que o `CLAUDE.md` publicava NÃO TERMINAVA**, e o
+número que eu ia publicar no lugar era **ficção**. Ela chamava `git ls-tree` uma vez por script e
+estourou os 120 s; eu escrevi `0,195 s` a partir de uma cronometragem que começou **depois** do
+`ls-tree`. As faixas honestas, três passadas de cada forma: laço de `grep` **20,3 a 22,9 s**, forma
+de três processos **0,631 a 0,715 s**, `ls-tree` sozinho **248 a 280 ms**. A causa é criação de
+processo no MSYS — 160 deles —, não a leitura do git. Quem pegou foi a regra desta casa de rodar
+três passadas e escrever a faixa.
+
+🔴 **E `&&` depois de um laço `for` come o comando seguinte.** A primeira cronometragem imprimiu o
+conjunto e **não** o tempo: o status do `for` é o do último comando dele, o último script não casou,
+e a cadeia `&& t1=$(date …)` morreu em silêncio. Sétima grafia do `$?` respondendo outra pergunta —
+aqui não é cano nem `if`, é laço.
+
+### Escopo que a medição impediu
+
+**O terceiro `cinco` do script fala de PROPRIEDADES, não de braços** (linha 27). Eram **dois**
+sítios a trocar, não três, e tocar o terceiro seria casar a palavra e mudar outro assunto. O ML-0A
+antecipou esse erro e aqui ele tinha onde acontecer.
+
+**O daemon continua cego para Discussion** — residual R1, declarado. O `snap_com` dele lê
+`repos/<repo>/issues/comments`, que não inclui Discussion, e o caminho de diff segue sem elas. A
+leitura avulsa é o **primeiro** sítio, exatamente como o braço 5 (branches) foi.
+
+**O braço lê comentário de TOPO.** Resposta aninhada sob um comentário não move esse predicado, e o
+limite vai impresso na própria saída em vez de só no roadmap.
+
+### O que fica derivável, para não envelhecer
+
+```bash
+grep -cE '^# ── [0-9]+\.' scripts/leitura-avulsa-do-upstream.sh   # a contagem de bracos
+bash scripts/check-leitura-avulsa-classe-de-custo.sh              # a convencao, com denominador
+bash scripts/leitura-avulsa-do-upstream.sh --sem-api              # o que o modo barato NAO cobre
+```
