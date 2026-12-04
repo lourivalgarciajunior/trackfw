@@ -5314,7 +5314,7 @@ seção é script que a próxima sessão não sabe que existe:
 | `vigia-do-upstream.sh` | **daemon**, não gate: laço que vigia o upstream e emite evento. Declarado `FORA` do agregador — executá-lo penduraria o laço, e ele não produz veredito. 🔴 **O estado dele NÃO se escreve aqui — ele se deriva**, porque esta célula afirmou *"hoje ele NÃO está armado"* em presente e ficou falsa no dia em que foi armado. A derivação, pelo Win32, porque o `ps` do MSYS é **cego** para ela: `Get-Process bash` cruzado com a linha de comando de `Win32_Process`, contando quantas contêm `vigia`. **Zero = desarmada.** Histórico datado, que não envelhece: o usuário a desarmou em **2026-10-07** (*"por hora 2"*: checagem manual), mandou armá-la de novo em **2026-11-03 às 10:30** (por `Monitor` com teto de 30 min e re-arme a cada expiração) e a desarmou outra vez em **2026-11-03 às 12:23**, de volta à checagem manual — motivo medido: **três janelas de 30 min, zero eventos**, com o upstream parado havia **17 h**, enquanto cada expiração custava limpeza de órfã, leitura avulsa e re-arme. 🔴 **Desarmar é DOIS passos na forma COM invólucro**: ali o `TaskStop` para o Monitor e **deixa o bash interno vivo** — medido nas três expirações e também no stop —, então sem matar por PID exato o daemon segue consultando a API para ninguém. 🔴 **A condição não estava escrita, e em 2026-11-09 a medição a cobrou**: armada **direto** como comando do Monitor, com `exec` e sem o invólucro que punha o daemon num cano, o mesmo `TaskStop` deixou **zero** — conferido pelo Win32 duas vezes na hora e re-conferido no fim da sessão, com 9 `bash.exe` meus vivos ao lado. **A limpeza não sai do roteiro de qualquer jeito**: contar zero é resultado de medir, não motivo para parar. As armadilhas dele — ordem do `comm`, órfãs por expiração, o `ps` do MSYS ser cego para elas — estão na memória `vigia-do-upstream-comm-exige-ordem`, não aqui |
 | `check-vigia-forma.sh` | o gate **da forma** do daemon: roda no agregador e afirma a estrutura do script, não o comportamento do laço |
 | `check-req-done-caducou-falsify.sh` | o arnês que exercita o `check-req-done-com-criterio-aberto.sh` contra casos plantados. Ele extrai a função `censo` **do próprio gate** — fonte única —, e foi essa extração que derrubou o custo de 678 s publicados por engano para a faixa de 29–42 s |
-| `leitura-avulsa-do-upstream.sh` | a **leitura de uma passada** para sessão fria, que é o que o roteiro de re-arme sempre pediu e que até 2026-11-09 era **digitada à mão**. **Cinco braços:** main, PRs, as nossas issues abertas com o último autor, comentários recentes de outro autor, e as **branches do remoto**. Declarado `FORA` do agregador: fala com a rede, então em CI o veredito dependeria de repositório alheio e de cota de API, não da árvore. Reusa as funções do daemon por `VIGIA_TEST=1 . vigia-do-upstream.sh` — **fonte única**, pela mesma razão do `censo` acima |
+| `leitura-avulsa-do-upstream.sh` | a **leitura de uma passada** para sessão fria, que é o que o roteiro de re-arme sempre pediu e que até 2026-11-09 era **digitada à mão**. 🔴 **A contagem de braços NÃO se lê aqui — ela se deriva** (`grep -cE '^# ── [0-9]+\.'`), porque esta célula ficou dizendo **"cinco braços"** até 04/12/2026, quando o de Discussions entrou: eram main, PRs, as nossas issues com o último autor, comentários recentes de outro autor, as **branches do remoto** e, desde 04/12, as **nossas Discussions**. Declarado `FORA` do agregador: fala com a rede, então em CI o veredito dependeria de repositório alheio e de cota de API, não da árvore. Reusa as funções do daemon por `VIGIA_TEST=1 . vigia-do-upstream.sh` — **fonte única**, pela mesma razão do `censo` acima |
 
 #### 🔴 A leitura à mão media CEGO, e o daemon não era o cego
 
@@ -6757,5 +6757,143 @@ vetado acima.
 literal ao explicar por que ele saiu, então o gate filtra comentário. Medido: com o filtro `rc=0`,
 sem o filtro `rc=1`. É a família do ruído permanente da
 [#530](https://github.com/kgsaran/trackfw/issues/530), cometida aqui no mesmo ML que a nomeia.
+
+---
+
+## 🔴 Os CINCO braços responderam "leitura completa" e a pergunta ficou SEM RESPOSTA — 04/12/2026
+
+Às **10:10** o usuário pediu *"veja se kleber evoluiu"*. O `leitura-avulsa-do-upstream.sh` rodou, os
+cinco braços saíram verdes, e o veredito foi `leitura completa: os cinco bracos responderam`.
+
+```
+04/12 10:10   main 428f6a12 (27/11) · PRs 0 · a nossa #707 com fala dele de 25/11
+o que FALTAVA  a Discussion #664, onde a NOSSA nota de 03/12 era o ultimo comentario do fio
+```
+
+🔴 **É o defeito que este script existe para fechar, noutra superfície.** O cabeçalho dele registra
+que em 09/11 a varredura digitada à mão devolveu *"nada novo"* **quatro vezes** com resposta
+esperando — e aqui eu supri a Discussion **à mão**, o que reinstala a mesma dependência de alguém
+lembrar. **`leitura completa` é afirmação sobre os braços que existem, não sobre o conjunto de
+superfícies em que ele pode mexer.**
+
+### 🔴 O filtro ÓBVIO do braço novo era o PRÓPRIO defeito — e isso se mediu antes de escrever
+
+A primeira forma do braço filtrava `closed == false`, que é o que qualquer um escreveria. Medido por
+protótipo, antes de uma linha entrar no script:
+
+```
+Discussions nossas no upstream          3 de 3 no repo
+  #664   closed 2026-11-22T19:13:57Z    ultimo comentario: NOS, 03/12
+  #525   closed 2026-11-12T11:41:42Z    ultimo: kgsaran, 28/10
+  #594   closed 2026-11-12T11:41:44Z    ultimo: kgsaran, 28/10
+com `closed == false`                   nossas ABERTAS: 0      <- silencioso PARA SEMPRE
+```
+
+**Três de três estão fechadas**, então o braço nasceria mudo e o zero seria lido como *"nada a ver
+aqui"*. O braço **imprime o estado e nunca filtra por ele**, e a linha do denominador diz
+`ABERTAS E FECHADAS` de propósito — a mesma razão pela qual o denominador existe nos outros braços.
+
+**E a `#664` ganhou um sinal que nenhum braço tinha:** o último comentário é **posterior ao
+fechamento do fio** (11 dias depois). Fato derivável a custo zero — carimbo ISO em UTC ordena
+lexicalmente —, e é o que separa *"deixamos nota"* de *"o fio está vivo"*.
+
+```
+#664   fechada em 22/11 16:13 · ultimo: nos (03/12 15:16, ha 19 h) · 8 coment.
+       🔴 o ultimo comentario e POSTERIOR ao fechamento do fio
+```
+
+**Custo medido ANTES de escrever a linha de classe:** **1** chamada GraphQL, 1390 ms. Não há rota
+REST para Discussion em `gh api`, então GraphQL não é escolha — e o `# custo: api` saiu da medição,
+não de palpite. O `--sem-api` o pula nomeando-o.
+
+🔴 **O daemon continua CEGO para Discussion, e isso é residual declarado.** O `snap_com` dele lê
+`repos/<repo>/issues/comments`, que **não** inclui Discussion, e o caminho de diff segue sem elas. A
+leitura avulsa é o **primeiro** sítio, exatamente como o braço de branches foi.
+
+### 🔴 E o gate que o script DECLARAVA não existia — afirmação falsa sobre instrumentação nossa
+
+O comentário do `classe_do_braco` afirmava, desde 29/11:
+
+> *"Convenção verificada pelo gate da Wave 1, que compara a contagem de `# custo: ` com a de
+> cabeçalhos."*
+
+```
+derivado em 04/12   scripts/check-*.sh que contam cabecalho de braco      ZERO
+                    ocorrencias de `custo: ` em gate                      1, e e PROSA
+                      (check-interpolated-path-in-python.sh, outro assunto)
+```
+
+**Mesma classe da lista de scripts que ficou um mês citando um arquivo apagado**, e pior em
+consequência: a propriedade 5 da `ADR-2026-11-29` — braço novo que fala com a API não entra no modo
+barato em silêncio — estava **afirmada e não verificada**. O gate existe desde 04/12
+(`scripts/check-leitura-avulsa-classe-de-custo.sh`), com **guarda de vacuidade**, porque comparar
+duas contagens **passa em `0 == 0`**: se a convenção de cabeçalho mudar, um gate ingênuo fica verde
+descrevendo o vazio.
+
+**Os dois sítios, e o terceiro que NÃO se toca:** a contagem de braços estava escrita à mão em
+**dois** lugares do script. Um terceiro `cinco` fala de **propriedades** — casa a palavra e é outro
+assunto. Tocá-lo seria o erro de escopo que o threat model antecipou.
+
+### 🔴 O `idade_de` contava PERÍODOS DE 24 H e imprimia a palavra `dia` — achado na saída do braço novo
+
+A primeira corrida do braço imprimiu `ultimo: nos (03/12 15:16, ha 0 dia(s))` com a data de
+**ontem** ao lado. Medido:
+
+```
+decorrido real            19 h 32 min
+o predicado               (agora - t) / 86400 = 0
+            antigo        novo
+30 s        0 dia(s)      0 min
+19 h 32     0 dia(s)      19 h
+23 h 59     0 dia(s)      23 h
+24 h        1 dia(s)      1 dia(s)      <- a borda casa nos dois
+```
+
+🔴 **O predicado conta períodos de 24 h decorridos; a palavra impressa era `dia`, que o leitor lê
+como dia de CALENDÁRIO.** São perguntas diferentes, e `0` ao lado de uma data de ontem é
+autocontraditório na cara. Mesma família do `rc` depois de um cano, em seis grafias neste arquivo: o
+sinal existe, responde outra pergunta, e o valor **não tem cara de errado**.
+
+**E a guarda que existia cobria OUTRA causa.** O comentário do helper já temia o zero — *"ha 0
+dia(s) afirmaria que a fala e de hoje"* — e garantia `?` para carimbo **ilegível**. O caso medido é
+carimbo **perfeitamente legível** com menos de 25 h: a guarda estava lá e **não alcançava**.
+
+🔴 **A unidade teve de sair do CHAMADOR, e isso não é estética:** ela estava nos **quatro** sítios de
+chamada (`ha $(idade_de …) dia(s)`), então qualquer conserto interno sairia `ha 19 h dia(s)`. Hoje o
+helper devolve `0 min`, `19 h`, `36 dia(s)`, `?` — e um quarto estado que ele não tinha: carimbo no
+**futuro**, que daria idade negativa, sai `no futuro`.
+
+**Tratado como ML na REQ vigente, não REQ nova**, pela Regra Dura: o `idade_de` é o helper da **D2 da
+`ADR-2026-11-30`**, a mesma decisão que o braço novo implementa, e o sintoma é o da família que a REQ
+inteira trata. O PR ficou aberto até os quatro sítios entrarem.
+
+### 🔴 SEGUNDA ocorrência da #530 neste mesmo script — e de novo no ML que a nomeia
+
+O gate que eu escrevi para a AC do `idade_de` era `grep -qE "idade_de [^)]*\) dia\(s\)"`, e ele
+**reprovou a árvore limpa**: o comentário que explica o conserto **cita** a forma sendo consertada.
+
+```
+COM o filtro de comentario   arvore limpa              rc=0
+                             regressao plantada        rc=1   (3 sitios, prosa inclusa)
+SEM o filtro                 arvore limpa              rc=1   <- FALSO POSITIVO PERMANENTE
+```
+
+A primeira ocorrência está na seção anterior deste arquivo — o gate do `A BOLA E NOSSA`, em 30/11,
+precisou do mesmo filtro pela mesma causa. 🔴 **Nas duas o defeito foi cometido no ML que o nomeia**,
+o que diz que ler a lição não basta: **gate que procura literal num arquivo que fala de si mesmo
+filtra comentário, sempre** — e o braço `SEM o filtro` fica na falsificação, porque é ele que prova
+que o filtro era necessário em vez de zelo.
+
+### O derivável, para quando isto envelhecer
+
+```bash
+grep -cE '^# ── [0-9]+\.' scripts/leitura-avulsa-do-upstream.sh
+bash scripts/check-leitura-avulsa-classe-de-custo.sh
+bash scripts/leitura-avulsa-do-upstream.sh --sem-api
+```
+
+A primeira é a contagem de braços — **nunca** um número escrito em prosa, que é o que esta seção
+corrigiu em duas células. A segunda imprime `cabecalhos · com classe · SEM classe` e reprova em
+qualquer uma das três recusas. A terceira diz, em linha própria, **o que o modo barato não cobriu**.
 
 ---
