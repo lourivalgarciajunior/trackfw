@@ -192,7 +192,7 @@ honesta deu 20 s, e 20 contra 0,195 não é variação de máquina.
       braço `# custo: barato` reprova, logo não é presença de string
 
 ### ML-1B — o sexto braco: as nossas Discussions, e quem falou por ultimo
-**Status:** ⬜ Pending
+**Status:** 🔄 In progress
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. Acrescenta o braco 6 com cabecalho na forma `# ── 6. …` e `# custo: api` na linha seguinte.
