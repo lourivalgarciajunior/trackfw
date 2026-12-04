@@ -109,6 +109,24 @@ jobs:
           bash scripts/check-roadmap-done-com-ml-pendente.sh --self-test | tee "$RUNNER_TEMP/rd-self-test.txt"
           grep -qE '^self-test: [1-9][0-9]* de [1-9][0-9]* caso\(s\) passaram$' "$RUNNER_TEMP/rd-self-test.txt"
 
+      - name: Self-test do gate da classe de custo do leitura-avulsa
+        # 🔴 O agregador acima exercita SO o ramo que passa: a arvore viva tem os 5 bracos
+        # com classe declarada, logo `SEM classe: 0`, e NENHUMA forma de recusa roda.
+        # Gate cuja recusa nunca e exercitada e gate que ninguem sabe se recusa — mesmo
+        # precedente do check-roadmap-done-com-ml-pendente acima, que tem 0 acusados.
+        #
+        # Os 5 casos cobrem as tres recusas (braco sem classe, classe fora do vocabulario
+        # `zero`/`api`, zero cabecalho por vacuidade), o alvo inexistente (rc=2, para nao
+        # confundir "nao li" com "esta errado") e a copia intacta, que e o outro lado.
+        #
+        # 🔴 Guarda de vacuidade sobre o denominador: self-test que exercita zero caso sai
+        # 0 e pareceria verde. O script falha sozinho abaixo de 5 casos, e este passo
+        # confere a frase do denominador.
+        run: |
+          set -euo pipefail
+          bash scripts/check-leitura-avulsa-classe-de-custo.sh --self-test | tee "$RUNNER_TEMP/custo-self-test.txt"
+          grep -qE '^self-test: [1-9][0-9]* caso\(s\) · 0 falha\(s\)$' "$RUNNER_TEMP/custo-self-test.txt"
+
       - name: Self-test do anexa-crlf — a ferramenta de autoria sem string de comando
         # 🔴 Ele esta declarado FORA do agregador (e ferramenta, nao gate: MODIFICA o
         # arquivo que recebe como argumento, e sem argumentos sai 1 por construcao).

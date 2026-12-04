@@ -6060,13 +6060,44 @@ instrumento que nos cobra. É o desenho funcionando, não ironia.
 **A lista NÃO se escreve aqui — deriva-se**, e são os gates dele que varrem `git ls-files '*.sh'`:
 
 ```bash
-for f in scripts/check-*.sh; do b=${f##*/}; git ls-tree -r --name-only upstream/main -- scripts | grep -qx "scripts/$b" && grep -ql "ls-files" "$f" && grep -qE "ls-files.*\*\.sh" "$f" && echo "$b"; done
+MSYS_NO_PATHCONV=1 git ls-tree -r --name-only upstream/main -- scripts > /tmp/up.txt; grep -lE 'ls-files.*\*\.sh' scripts/check-*.sh | grep -Fxf /tmp/up.txt
 ```
 
 Medido em 14/11/2026: **4** — `check-mktemp-cleanup`, `check-no-trap-local-var`,
 `check-interpolated-path-in-python` e `check-git-branch-guard-hook-schema`, todos `rc=0` depois da
 correção. 🔴 **Rodar os quatro é barato e NÃO é `make parity-rest`**, que esta casa continua não
 rodando na raiz; o nosso agregador não os conhece, porque ele só executa os `.sh` **só nossos**.
+
+#### 🔴 E a linha acima é a TERCEIRA forma dela — a publicada aqui até 04/12/2026 NÃO TERMINAVA
+
+A forma anterior punha um `git ls-tree` **dentro** do laço, um por script. Medido em 04/12/2026, com
+80 arquivos em `scripts/check-*.sh`:
+
+```
+a forma publicada aqui        ls-tree DENTRO do laco          >120 s — estourou o teto, nao terminou
+um ls-tree + greps no laco    160 processos                   20,3 · 22,9 · 20,3 s   (tres passadas)
+a forma acima                 3 processos no total             0,679 · 0,715 · 0,631 s
+                              conjunto conferido por `cmp`:   IDENTICO nas tres
+```
+
+🔴 **A causa NÃO é o `ls-tree`, e essa foi a minha primeira atribuição — errada.** Ele custa
+**248 a 280 ms**, três passadas. O custo é a **criação de processo no MSYS**: 80 scripts × 2 `grep`
+são 160 processos, e esta casa já mediu 40 a 95 ms cada. É a mesma lição que o
+`check-gates-uma-linha-por-comando.sh` carrega há meses — *"uma passada de `awk` sobre todos os
+arquivos, de propósito; a primeira versão fazia `grep` por arquivo e **não terminou em 120 s**"* —, e
+eu a reaprendi num comando que este arquivo publicava como pronto.
+
+🔴 **E o número que eu ia publicar era FICÇÃO: `0,195 s`.** Ele saiu de uma cronometragem que
+começou **depois** do `ls-tree`, com o arquivo intermediário já escrito — então media o laço de um
+conjunto que não existia. O que o pegou foi a regra desta casa de **rodar três passadas e escrever a
+faixa**: na primeira passada honesta o número veio `20 s`, e 20 contra 0,195 não é variação de
+máquina. Mesma família do *verde sem denominador*: cronometragem que não cobre o comando inteiro
+responde outra pergunta.
+
+**E o `&&` depois de um laço `for` entrou no caminho.** A primeira medição imprimiu o conjunto e
+**não imprimiu o tempo**: o status do `for` é o do último comando dele, e o último script não casou,
+então a cadeia `&& t1=$(date …)` morreu em silêncio. Sétima grafia do `$?` que responde outra
+pergunta — aqui não é cano nem `if`, é laço.
 
 > 🔴 **Esta seção afirmava "os únicos … são 5", e um dos cinco não existia.** De 2026-09-16 (quando o
 > upstream retirou o `check-subcommand-parity.sh`) a 2026-10-05, a lista dizia **5 scripts, incluindo

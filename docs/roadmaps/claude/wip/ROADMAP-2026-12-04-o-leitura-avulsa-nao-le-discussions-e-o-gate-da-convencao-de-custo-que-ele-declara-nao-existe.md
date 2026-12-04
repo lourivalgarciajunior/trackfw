@@ -112,8 +112,69 @@ bash -c 'test "$(grep -c "^# custo: " scripts/leitura-avulsa-do-upstream.sh)" -e
 > Dependencies: Wave 0 fechada.
 
 ### ML-1A — o gate da convencao de custo, que o script declara e nao existe
-**Status:** ⬜ Pending
-**Files affected:** `scripts/check-leitura-avulsa-classe-de-custo.sh` (novo), `scripts/run-local-gates.sh`
+**Status:** ✅ Done
+
+#### O que o teste novo AFIRMA — uma frase por teste, Regra Dura de Reconciliação
+
+O `--self-test` do gate afirma a conclusão do §2 deste roadmap (**T1**): que a comparação de duas
+contagens **passa vacuamente em `0 == 0`**, e que por isso varrer zero cabeçalho tem de reprovar —
+o caso `zero cabecalho REPROVA por vacuidade` é exatamente essa afirmação, exercitada por programa.
+
+O passo novo no `local-gates.yml` afirma a conclusão de que **o acervo real exercita só o ramo que
+passa**: com 5 de 5 braços declarando classe, nenhuma das três recusas roda no caminho real, logo
+elas só existem verificadas se houver self-test com passo próprio.
+
+#### Medição por efeito, no alvo real
+
+```
+check-leitura-avulsa-classe-de-custo  (alvo: scripts/leitura-avulsa-do-upstream.sh)
+  cabecalhos: 5 · com classe: 5 · SEM classe: 0
+  OK: todo cabecalho de braco declara a classe, e o vocabulario e `zero`/`api`.
+rc=0        ·        baldes reconciliando: 5 + 0 = 5
+```
+
+#### Falsificação — cinco direções, em cópia descartável mutada POR PROGRAMA
+
+```
+copia intacta                                   rc=0   <- o outro lado
+braco plantado SEM classe (`# ── 99.`)          rc=1   nomeia a linha do cabecalho
+classe fora do vocabulario (`# custo: barato`)  rc=1   `zero`/`api` e lista fechada
+`s/^# ── /# -- /`  (convencao quebrada)         rc=1   POR VACUIDADE, nao por sem-classe
+alvo inexistente                                rc=2   "nao li" != "esta errado"
+self-test: 5 caso(s) · 0 falha(s)      ·      piso no denominador: 5
+```
+
+🔴 **A quarta linha é a que vale.** Sem a guarda, aquele braço daria `0 == 0` e **rc=0** — verde
+descrevendo o vazio, que é o defeito que o `run-local-gates.sh` e o
+`check-req-done-com-criterio-aberto.sh` já pagaram nesta casa. O arquivo real **nunca** foi tocado:
+as cinco fixtures são cópias dentro de um `mktemp -d`.
+
+#### Os quatro gates do upstream que lintam os NOSSOS `.sh` — rodados, e um deles cobrou
+
+```
+check-git-branch-guard-hook-schema.sh    rc=0
+check-interpolated-path-in-python.sh     rc=0
+check-mktemp-cleanup.sh                  rc=0      <- a LAST-TRAP RULE, forma CONTAINED
+check-no-trap-local-var.sh               rc=0
+```
+
+A primeira forma do self-test tinha **dois** `mktemp` e **um** `trap`, e o
+`check-mktemp-cleanup.sh` recusa — é o mesmo gate que reprovou o CI em 14/11. A forma aceita é
+**`CONTAINED`**: um `mktemp -d`, um `trap`, e todo arquivo derivado dentro dele.
+
+🔴 **E a derivação desses quatro que o `CLAUDE.md` publicava NÃO TERMINA**: ela chama `git ls-tree`
+**uma vez por script** e estourou os 120 s. Achado em passagem, de outra causa que a desta REQ —
+corrigido no `CLAUDE.md` no mesmo ciclo, por ser afirmação nossa sobre instrumentação nossa, com a
+decomposição medida em três passadas de cada forma.
+
+🔴 **E o número que eu ia publicar lá era FICÇÃO — `0,195 s`.** Ele veio de uma cronometragem que
+começou **depois** do `git ls-tree`, com o arquivo intermediário já escrito. A faixa honesta é
+**20,3 a 22,9 s** para a forma com laço de `grep`, e **0,631 a 0,715 s** para a de três processos; o
+`ls-tree` custa **248 a 280 ms**, logo a causa é criação de processo no MSYS, não a leitura do git.
+Quem pegou foi a regra desta casa de rodar **três** passadas e escrever a faixa — a primeira passada
+honesta deu 20 s, e 20 contra 0,195 não é variação de máquina.
+
+**Files affected:** `scripts/check-leitura-avulsa-classe-de-custo.sh` (novo), `scripts/run-local-gates.sh`, `.github/workflows/local-gates.yml`
 **Actions:**
 1. O gate deriva, do proprio `leitura-avulsa-do-upstream.sh`, o conjunto de cabecalhos de braco e o
    de linhas `# custo:` imediatamente seguintes, e reprova quando um cabecalho nao tem classe.
@@ -124,8 +185,11 @@ bash -c 'test "$(grep -c "^# custo: " scripts/leitura-avulsa-do-upstream.sh)" -e
 4. Falsifica nas duas direcoes, em copia descartavel: braco plantado SEM classe reprova; a copia
    intacta passa; classe fora do vocabulario (`zero`/`api`) reprova.
 **Acceptance criteria:**
-- [ ] AC3 e AC4 da REQ satisfeitos, com a falsificacao nas tres direcoes escrita no relato
-- [ ] O gate afirma a CONVENCAO (linha seguinte ao cabecalho), nao a mera presenca da string
+- [x] AC3 e AC4 da REQ satisfeitos, com a falsificacao nas tres direcoes escrita no relato —
+      **cinco** direções, não três: as três recusas mais o alvo inexistente (rc=2) e a cópia intacta
+- [x] O gate afirma a CONVENCAO (linha seguinte ao cabecalho), nao a mera presenca da string —
+      o censo é uma máquina de estado (`esperando`) que casa a linha **imediatamente** seguinte, e o
+      braço `# custo: barato` reprova, logo não é presença de string
 
 ### ML-1B — o sexto braco: as nossas Discussions, e quem falou por ultimo
 **Status:** ⬜ Pending
