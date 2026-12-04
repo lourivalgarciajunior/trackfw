@@ -2,7 +2,7 @@
 status: Open
 date: 2026-12-04
 author: "claude"
-adr: ""
+adr: "docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura-parcial-por-escolha-declara-o-que-nao-cobriu-sem-virar-n-a.md"
 roadmap: "docs/roadmaps/claude/wip/ROADMAP-2026-12-04-o-leitura-avulsa-nao-le-discussions-e-o-gate-da-convencao-de-custo-que-ele-declara-nao-existe.md"
 ---
 
@@ -70,7 +70,15 @@ um sem o outro deixa a propriedade 5 afirmada e não verificada.
 
 ## Linked ADR
 <!-- Reference the ADR that governs this requirement -->
-ADR: 
+ADR: docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura-parcial-por-escolha-declara-o-que-nao-cobriu-sem-virar-n-a.md
+
+🔴 **Nenhuma ADR nova, e isso é decisão:** este trabalho **aplica** duas já escritas em vez de
+decidir algo. A `ADR-2026-11-29` é a dona da propriedade 5 — classe de custo por braço, classe
+ausente lida como não-zero, falha fechada —, e é ela que declara o gate que **não existe**; a
+`ADR-2026-11-30` (D1) é a dona da forma: o braço imprime **fato**, nunca posse da vez. O desenho do
+braço 6 cai inteiro dentro das duas, e o único ponto que poderia parecer novo — reportar o **estado**
+da Discussion em vez de filtrar por aberta — é consequência direta da regra de não produzir zero
+indistinguível de ausência, que a `ADR-2026-11-29` já decide.
 
 ## Blocked by ADRs
 <!-- none -->

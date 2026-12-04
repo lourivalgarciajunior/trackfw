@@ -26,7 +26,71 @@ REQ: docs/requisições/claude/REQ-2026-12-04-o-leitura-avulsa-nao-le-discussion
 > Dependencies: none. Blocks all implementation.
 
 ### ML-0A — Threat model for this roadmap
-**Status:** 🔄 In progress
+**Status:** ✅ Done
+
+#### 1. Completude da enumeração — a lista é fechada, e DOIS dos doze sítios é que se tocam
+
+Derivado em 04/12, no repositório inteiro, não só nos arquivos que a REQ nomeia:
+
+```
+quem usa a convencao de cabecalho/custo   leitura-avulsa-do-upstream.sh   5 cabecalhos / 5 custos
+                                          e mais NENHUM arquivo
+`cinco bracos` escrito a mao              12 sitios no repo
+  no SCRIPT                                2   (linha 8, o uso; linha 492, o veredito)  <- os unicos a tocar
+  em REQ/roadmap/ADR/handoff              8   registro DATADO -> nao se mexe
+  CLAUDE.md:6243 e cli-parity.md:10518    2   outro assunto (`mode_downgrade`, gate do gemini)
+o DAEMON                                  snap_main · snap_prs · snap_com · snap_issues
+  mencoes a `discussion`                   ZERO
+```
+
+🔴 **A medição impediu dois erros de escopo.** Sem ela eu teria (a) "consertado" oito registros
+datados, que é a forma de apodrecimento que esta casa já pagou, e (b) tocado duas linhas de outro
+assunto por casar com a palavra.
+
+**E o `snap_com` do daemon lê `repos/<repo>/issues/comments`, que NÃO inclui Discussion** — logo o
+daemon é cego para a mesma superfície, e isso é residual declarado abaixo, não escopo deste ML.
+
+#### 2. Threat model — quem esvazia esta Wave 0 sem quebrar regra escrita
+
+| # | como | fechado por |
+|---|---|---|
+| **T1** | o gate compara duas contagens, e `0 == 0` **passa**: se a convenção de cabeçalho mudar, ele fica verde descrevendo o vazio | guarda de vacuidade: varrer zero cabeçalho **reprova** |
+| **T2** | braço novo escreve `# custo: zero` **mentindo**, e entra no modo barato gastando API | 🔴 **NÃO fechado por gate** — ver residual R3 |
+| **T3** | cabeçalho em outra forma (`# --- 6.`) fica invisível ao censo **e** ao `classe_do_braco` | o custo falha **fechado** (classe vazia ≠ `zero` → pulado), mas o censo não o vê: residual R2 |
+| **T4** | o braço novo filtra `closed == false` e fica **silencioso para sempre** | medido: **3 de 3** Discussions nossas estão fechadas — o filtro óbvio é o próprio defeito |
+
+🔴 **O T4 é o achado deste ML**, e ele veio de sonda que eu rodei esperando outra coisa: o
+protótipo com `closed == false` devolveu **zero**, e zero ali é cegueira. A #664 foi fechada por ele
+em **22/11 16:13**, onze dias antes de a nossa nota entrar no fio.
+
+#### 3. Falsificação nas duas direções, por superfície
+
+```
+GATE   braco plantado SEM classe            -> REPROVA
+       a copia INTACTA                      -> passa            <- o outro lado
+       zero cabecalho (regex quebrada)      -> REPROVA por vacuidade
+BRACO  fala NOSSA por ultimo                -> imprime fato, sem posse
+       fala de OUTRO por ultimo             -> idem, e soma ao numerador
+       sem comentario                       -> terceiro ramo
+       leitura FALHA (gh falso que delega)   -> `N/A` nomeado, soma a `problemas`, rc=2
+```
+
+**O `gh` falso DELEGA ao real e deixa marca** — é o que faz dele controle em vez de simulação, e é a
+forma já registrada para este script.
+
+#### 4. Residual declarado
+
+- **R1 — o daemon continua cego para Discussion.** Este ML dá o braço à leitura avulsa, que é o
+  **primeiro sítio**, exatamente como o braço 5 (branches) fez. O caminho do `--sem-api`/diff segue
+  sem Discussions.
+- **R2 — cabeçalho fora da forma é invisível ao censo.** O custo falha fechado, então não há furo de
+  gasto; o que se perde é o braço aparecer na contagem.
+- **R3 — o gate verifica a FORMA da convenção, não a VERDADE da classe.** Nenhum gate pode medir
+  quantas chamadas um braço faz sem rodá-lo. A verdade da classe é a medição do ML (AC7): o braço de
+  Discussions custa **1** chamada GraphQL, medida por protótipo, e é por isso que ele é `api`.
+- **R4 — Discussion que NÃO criamos e só comentamos fica fora**, porque o predicado é
+  `author == ME`, o mesmo do braço 3. Hoje as 3 do repo são nossas, então o residual é vazio **por
+  acervo**, não por desenho.
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh` (leitura), `scripts/run-local-gates.sh` (leitura)
 **Actions:**
 1. Enumeration completeness — is the list of surfaces in this roadmap complete? Name what is missing, or show the list is closed. Do not limit the search to the files already named by the REQ — before declaring the list closed, search the repository for other places that emit the same artifact or the same pattern (for example, grep for the literal the final artifact contains).
@@ -39,8 +103,9 @@ REQ: docs/requisições/claude/REQ-2026-12-04-o-leitura-avulsa-nao-le-discussion
 
 **Wave gates:**
 ```bash
-# cada linha roda num sh -c proprio — ver docs/cli-parity.md regra 5
-bash -c 'test "$(grep -c "^# ── [0-9]*\." scripts/leitura-avulsa-do-upstream.sh)" -ge 5 || { echo "o censo de bracos nao casa nada: a convencao de cabecalho mudou"; exit 1; }'
+# cada linha roda num sh -c proprio — ver docs/cli-parity.md regra 5. O numero NAO se escreve aqui: o que se afirma e que o censo casa ALGO (vacuidade) e que a classe existe por cabecalho.
+bash -c 'n=$(grep -c "^# ── [0-9]*\." scripts/leitura-avulsa-do-upstream.sh); test "$n" -ge 1 || { echo "o censo de bracos casou ZERO: a convencao de cabecalho mudou, e 0==0 passaria vacuamente (T1)"; exit 1; }'
+bash -c 'test "$(grep -c "^# custo: " scripts/leitura-avulsa-do-upstream.sh)" -eq "$(grep -c "^# ── [0-9]*\." scripts/leitura-avulsa-do-upstream.sh)" || { echo "ha cabecalho de braco sem classe de custo na linha seguinte"; exit 1; }'
 ```
 
 ## Wave 1 — Implementation (derived from REQ criteria)
