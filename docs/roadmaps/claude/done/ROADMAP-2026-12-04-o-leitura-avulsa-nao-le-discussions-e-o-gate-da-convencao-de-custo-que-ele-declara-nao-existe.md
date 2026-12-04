@@ -1,5 +1,5 @@
 ---
-status: wip
+status: done
 date: 2026-12-04
 req: "docs/requisições/claude/REQ-2026-12-04-o-leitura-avulsa-nao-le-discussions-e-o-gate-da-convencao-de-custo-que-ele-declara-nao-existe.md"
 squad: "claude"
@@ -7,7 +7,7 @@ squad: "claude"
 
 # Roadmap: o leitura-avulsa nao le Discussions, e o gate da convencao de custo que ele declara nao existe
 
-> Created: 2026-12-04 | Status: wip
+> Created: 2026-12-04 | Status: done
 
 ## Context
 <!-- Derived from REQ: REQ-2026-12-04-o-leitura-avulsa-nao-le-discussions-e-o-gate-da-convencao-de-custo-que-ele-declara-nao-existe.md -->
@@ -15,9 +15,12 @@ REQ: docs/requisições/claude/REQ-2026-12-04-o-leitura-avulsa-nao-le-discussion
 
 ## Acceptance Criteria
 <!-- Consolidated criteria for this roadmap. Detail per ML in the waves below. -->
-- [ ] O sexto braço le as nossas Discussions com o ultimo autor, em forma de FATO, com denominador e `N/A` nomeado
-- [ ] O gate da convencao de custo EXISTE e reprova braco sem classe declarada, com guarda de vacuidade
-- [ ] A contagem de bracos deixa de ser escrita a mao nos tres sitios que dizem `cinco`
+- [x] O sexto braço le as nossas Discussions com o ultimo autor, em forma de FATO, com denominador e `N/A` nomeado
+- [x] O gate da convencao de custo EXISTE e reprova braco sem classe declarada, com guarda de vacuidade
+- [x] A contagem de bracos deixa de ser escrita a mao — **DOIS** sitios no script, nao tres: o
+      terceiro `cinco` fala de **propriedades** e nao se toca (medido no ML-0A)
+- [x] O `idade_de` deixa de imprimir `0 dia(s)` para fala de menos de 24 h (ML-1C, achado na saida
+      do proprio braco novo)
 
 ## Status Legend
 ⬜ Pending · 🔄 In progress · ✅ Done · ❌ Blocked
@@ -192,7 +195,84 @@ honesta deu 20 s, e 20 contra 0,195 não é variação de máquina.
       braço `# custo: barato` reprova, logo não é presença de string
 
 ### ML-1B — o sexto braco: as nossas Discussions, e quem falou por ultimo
-**Status:** 🔄 In progress
+**Status:** ✅ Done
+
+#### O que o braço imprime, medido no acervo real
+
+```
+NOSSAS Discussions no upstream, e quem falou por ultimo:
+  denominador: 3 Discussion(s) nossa(s) de 3 no repo — ABERTAS E FECHADAS
+    #664   fechada em 22/11 16:13 · ultimo: nos (03/12 15:16, ...) · 8 coment.
+           🔴 o ultimo comentario e POSTERIOR ao fechamento do fio
+    #525   fechada em 12/11 08:41 · ultimo: kgsaran (28/10 17:58, ...) · 2 coment.
+    #594   fechada em 12/11 08:41 · ultimo: kgsaran (28/10 17:45, ...) · 1 coment.
+  com fala de outro autor por ultimo: 2 de 3
+  (le comentario de TOPO; resposta aninhada nao move este predicado)
+
+leitura completa: os 6 bracos responderam.        <- a contagem, DERIVADA
+```
+
+🔴 **O T4 do ML-0A está medido por efeito, e o protótipo é que provou**: com
+`closed == false` o braço devolve **`nossas ABERTAS: 0`**, porque 3 de 3 estão fechadas. O estado
+**se imprime**, nunca se filtra — e a linha do denominador diz `ABERTAS E FECHADAS` para que zero
+nunca seja lido como ausência.
+
+**E a `#664` ganhou um sinal que nenhum braço tinha:** o último comentário é **posterior ao
+fechamento**. Fato derivável (carimbo ISO em UTC ordena lexicalmente, custo zero), e é o que separa
+*"deixamos nota"* de *"o fio está vivo"* — nota em fio fechado não reabre nada.
+
+#### Custo, medido — a AC7
+
+```
+UMA chamada graphql   ·   1390 ms   ·   totalCount=3
+nao ha rota REST para Discussion em `gh api`, logo graphql nao e escolha
+classe declarada: `# custo: api`   ->   o --sem-api o PULA, nomeando-o
+```
+
+#### A propriedade do ML-1A deixou de ser só afirmada
+
+```
+antes do braco   cabecalhos: 5 · com classe: 5 · SEM classe: 0
+com o braco      cabecalhos: 6 · com classe: 6 · SEM classe: 0      rc=0
+```
+
+#### A contagem derivada, e o sítio que NÃO se toca
+
+```
+sitios com `cinco` no script     2 (linha 8, o uso) + 1 (linha 27)
+  linha 8    "os cinco bracos"      -> "todos os bracos"   (e comentario; nao se deriva)
+  linha 492  "os cinco bracos"      -> "os $TOTAL_BRACOS bracos"
+  linha 27   "as cinco PROPRIEDADES" -> 🔴 NAO TOCADA: outro assunto
+TOTAL_BRACOS   grep -cE '^# ── [0-9]+\.' "$SELF"   ->   6, com guarda de vacuidade
+```
+
+🔴 **A linha 27 é o controle contra o próprio reflexo**: ela casa a palavra e fala de outra coisa.
+Era o erro de escopo que o ML-0A antecipou, e aqui ele tinha onde acontecer.
+
+#### 🔴 Achado na própria saída: `ha 0 dia(s)` para fala de ONTEM
+
+A linha da `#664` saiu `ultimo: nos (03/12 15:16, ha 0 dia(s))` com a data de **ontem** ao lado.
+Medido:
+
+```
+decorrido real            19 h 32 min
+idade_de                  (agora - t) / 86400 = 0
+na borda, por efeito      1 h · 5 h · 23 h · 24 h  ->  TODOS "0 dia(s)"
+                          25 h · 47 h · 48 h       ->  TODOS "1 dia(s)"
+```
+
+**O predicado conta períodos de 24 h decorridos; a palavra impressa é `dia`, que o leitor lê como
+dia de calendário.** São perguntas diferentes, e `0` ao lado de `03/12` num dia `04/12` é
+autocontraditório na cara.
+
+🔴 **O comentário do `idade_de` já temia o zero — e pela causa errada:** ele garante `?` para
+carimbo **ilegível**, dizendo que *"ha 0 dia(s) afirmaria que a fala e de hoje"*. A guarda existe e
+**não alcança** o caso medido, que é carimbo perfeitamente legível com menos de 25 h.
+
+**Vira ML-1C nesta REQ, não REQ nova** — o `idade_de` é o helper da **D2 da `ADR-2026-11-30`**, a
+mesma decisão que este braço implementa, e o sintoma é o da família que a REQ inteira trata: o
+instrumento afirmando o que o predicado não mede. Pela Regra Dura, **o PR fica aberto até os quatro
+sítios entrarem**.
 **Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
 **Actions:**
 1. Acrescenta o braco 6 com cabecalho na forma `# ── 6. …` e `# custo: api` na linha seguinte.
@@ -201,13 +281,114 @@ honesta deu 20 s, e 20 contra 0,195 não é variação de máquina.
 3. `N/A` nomeado quando a leitura falha, somando a `problemas`, nunca "nada novo".
 4. Troca os tres sitios que dizem `cinco` por contagem derivada dos cabecalhos.
 **Acceptance criteria:**
-- [ ] AC1, AC2, AC5, AC6 e AC7 da REQ satisfeitos
-- [ ] O braco imprime FATO: nenhum ramo conclui de quem e a vez (D1 da ADR-2026-11-30)
-- [ ] O gate do ML-1A passa com o braco novo — a propriedade deixa de ser so afirmada
+- [x] AC1, AC2, AC5, AC6 e AC7 da REQ satisfeitos — AC2 e AC5 por efeito, com `gh` falso que delega
+      e deixa marca: **5 caso(s) · 0 falha(s)**, e o `--sem-api` pulou o braço 6 nomeando-o (`2 3 4 6`)
+- [x] O braco imprime FATO: nenhum ramo conclui de quem e a vez (D1 da ADR-2026-11-30)
+- [x] O gate do ML-1A passa com o braco novo — a propriedade deixa de ser so afirmada: `6 · 6 · 0`
+
+#### Falsificação do braço — `gh` falso que DELEGA ao real e deixa MARCA
+
+```
+                                              rc    graphql pelo fake
+tres ramos de uma vez (+ 1 fora do author)     0     1     -> 3 de 9, e a #904 ficou fora
+sem comentario ainda                           0     1     -> terceiro ramo
+leitura FALHA (gh saiu 1)                      2     1     -> `N/A` nomeado, soma a problemas
+rc=0 com saida VAZIA                           2     1     -> o SEGUNDO modo de falha
+--sem-api (controle)                           0     —     -> braco 6 PULADO, nomeado
+                                             5 caso(s) · 0 falha(s)
+```
+
+🔴 **A marca é o que faz disto controle**: sem ela, um caso que nunca chamasse o fake daria o mesmo
+veredito e eu não saberia. E o **`rc=0` com saída vazia** é braço próprio porque o `gh` tem os dois
+modos de falha — só o `rc` não basta, e foi por isso que a condição do braço testa os dois.
+
+**Limite declarado:** o fake devolve o **TSV final**, não o JSON, então ele exercita a lógica de
+shell (ramos, denominador, posterior-ao-fechamento, filtro de autor) e **não** a expressão jq. A jq
+está provada pela corrida real contra o acervo, que é o outro lado da medição.
+
+### ML-1C — o `idade_de` conta periodos de 24 h e imprime a palavra `dia`
+**Status:** ✅ Done
+
+#### O que o teste novo AFIRMA — Regra Dura de Reconciliação
+
+A falsificação de borda afirma a conclusão medida no ML-1B: que o predicado conta **períodos de 24 h
+decorridos** e que a palavra `dia` fazia o leitor ler **dia de calendário** — a tabela de contraste é
+a afirmação, porque ela mostra `30 s`, `19 h 32` e `23 h 59` colapsando no **mesmo** `0 dia(s)`.
+
+#### A borda, por efeito — função extraída DO PRÓPRIO arquivo (fonte única)
+
+```
+30 s        -> 0 min        23 h 59 min  -> 23 h          vazio             -> ?
+1 min       -> 1 min        24 h exatas  -> 1 dia(s)      carimbo ilegivel  -> ?
+59 min      -> 59 min       25 h         -> 1 dia(s)      carimbo no FUTURO -> no futuro
+1 h exata   -> 1 h          48 h exatas  -> 2 dia(s)
+19 h 32 min -> 19 h         36 dias      -> 36 dia(s)
+                                          13 caso(s) · 0 falha(s) · piso 13
+```
+
+**O contraste, que é o que prova o conserto:**
+
+```
+            antigo (/86400)      novo
+30 s        0 dia(s)             0 min
+19 h 32     0 dia(s)             19 h
+23 h 59     0 dia(s)             23 h
+24 h        1 dia(s)             1 dia(s)      <- a borda casa nos dois
+```
+
+🔴 **As `24 h` exatas saem `1 dia(s)` nos dois**, e isso estava na AC como pergunta aberta — a
+medição responde em vez de supor. E **as três guardas da D2 sobreviveram ao conserto**: vazio e
+ilegível continuam `?`, nunca 0.
+
+**E apareceu um quarto estado que o helper não tinha:** carimbo no **futuro** daria idade
+**negativa**. Agora sai `no futuro` — dado estranho nomeado, não idade inventada.
+
+#### A saída real, antes e depois
+
+```
+antes   #664  ultimo: nos (03/12 15:16, ha 0 dia(s))
+depois  #664  ultimo: nos (03/12 15:16, ha 19 h)
+        #707  ultimo: kgsaran (25/11 08:04, ha 9 dia(s))     <- o braco 3, inalterado acima de 24 h
+```
+
+#### 🔴 E o gate que eu escrevi para esta AC cometeu o defeito da #530 — na minha própria prosa
+
+A primeira forma do gate 4 era `grep -qE "idade_de [^)]*\) dia\(s\)"`, e ela **reprovou a árvore
+limpa**: a linha 153 é o **comentário** que cita `` `ha $(idade_de …) dia(s)` `` como a forma sendo
+consertada. Falsificado nas duas direções, mais o braço que prova o filtro necessário:
+
+```
+COM o filtro de comentario   arvore limpa              rc=0
+                             regressao plantada        rc=1   (3 sitios, prosa inclusa)
+SEM o filtro                 arvore limpa              rc=1   <- FALSO POSITIVO PERMANENTE
+```
+
+**Segunda ocorrência neste mesmo script**, e a primeira está registrada no `CLAUDE.md`: o gate do
+`A BOLA E NOSSA`, em 30/11, precisou do mesmo filtro pela mesma causa. Aviso que sempre acende deixa
+de ser lido — é o defeito que levamos ao upstream na
+[#530](https://github.com/kgsaran/trackfw/issues/530), cometido aqui duas vezes, nos dois casos no
+ML que o nomeia.
+**Files affected:** `scripts/leitura-avulsa-do-upstream.sh`
+**Actions:**
+1. O `idade_de` passa a devolver a **unidade junto** — `19 h`, `5 dia(s)`, `?` — em vez de um numero
+   pelado que o chamador rotula de `dia(s)`. Hoje a palavra esta nos **quatro** sitios de chamada, e
+   e por isso que o helper nao pode conserta-la sozinho.
+2. Abaixo de 24 h ele diz **horas**; de 24 h em diante, dias. O carimbo ilegivel continua `?`, nunca
+   0 — a guarda que ja existe fica.
+3. Os quatro sitios de chamada (dois no braco 3, dois no braco 6) deixam de escrever `dia(s)`.
+4. Falsifica **na borda**, por efeito: 1 min, 1 h, 23 h 59, 24 h exatas, 25 h, 48 h, e carimbo
+   ilegivel.
+**Acceptance criteria:**
+- [x] Nenhuma saida imprime `ha 0 dia(s)` para fala de menos de 24 h — a `#664` saiu `ha 19 h`
+- [x] `24 h` exatas NAO saem como `0` nem como `1 dia(s)` sem que a medicao diga qual e — medido:
+      `1 dia(s)` nos dois, antigo e novo; a borda casa
+- [x] O carimbo ilegivel continua `?` — a guarda da D2 nao e perdida no conserto (vazio e ilegivel
+      medidos, mais o estado novo `no futuro`)
 
 **Wave gates:**
 ```bash
 bash scripts/check-leitura-avulsa-classe-de-custo.sh
 bash -c 'test "$(grep -c "^# custo: " scripts/leitura-avulsa-do-upstream.sh)" -eq "$(grep -c "^# ── [0-9]*\." scripts/leitura-avulsa-do-upstream.sh)" || { echo "cabecalho sem classe de custo"; exit 1; }'
 bash -c 'grep -q "cinco bracos" scripts/leitura-avulsa-do-upstream.sh && { echo "a contagem de bracos continua escrita a mao"; exit 1; } || true'
+bash -c 'grep -vE "^[[:space:]]*#" scripts/leitura-avulsa-do-upstream.sh | grep -qE "idade_de [^)]*\) dia\(s\)" && { echo "ha sitio rotulando o idade_de como dia(s) de fora — a unidade e do helper"; exit 1; } || true'
 ```

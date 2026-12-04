@@ -1,14 +1,14 @@
 ---
-status: Open
+status: Done
 date: 2026-12-04
 author: "claude"
 adr: "docs/adr/ADR-2026-11-29-a-leitura-avulsa-ganha-modo-de-custo-zero-e-leitura-parcial-por-escolha-declara-o-que-nao-cobriu-sem-virar-n-a.md"
-roadmap: "docs/roadmaps/claude/wip/ROADMAP-2026-12-04-o-leitura-avulsa-nao-le-discussions-e-o-gate-da-convencao-de-custo-que-ele-declara-nao-existe.md"
+roadmap: "docs/roadmaps/claude/done/ROADMAP-2026-12-04-o-leitura-avulsa-nao-le-discussions-e-o-gate-da-convencao-de-custo-que-ele-declara-nao-existe.md"
 ---
 
 # REQ: o leitura-avulsa nao le Discussions, e o gate da convencao de custo que ele declara nao existe
 
-> Date: 2026-12-04 | Status: Open
+> Date: 2026-12-04 | Status: Done
 | Linear Issue: 
 | Jira Issue: 
 
@@ -49,24 +49,36 @@ um sem o outro deixa a propriedade 5 afirmada e não verificada.
 
 ## Acceptance Criteria
 
-- [ ] AC1 — o script tem um **sexto braço** que lê as **nossas** Discussions abertas no upstream e
+- [x] AC1 — o script tem um **sexto braço** que lê as **nossas** Discussions abertas no upstream e
       quem falou por último em cada uma, na mesma forma do braço 3: **fato**, nunca posse da vez;
       denominador impresso; `N/A` nomeado quando a leitura falha, nunca "nada novo".
-- [ ] AC2 — o braço novo **declara a classe de custo** na linha imediatamente seguinte ao cabeçalho,
-      e o `--sem-api` o **pula** nomeando-o, porque ele fala com a rede.
-- [ ] AC3 — existe o **gate da convenção** que o script já declara: ele compara a contagem de
-      cabeçalhos de braço com a de linhas `# custo:` e **reprova** quando um braço novo não declara
-      a classe. Falsificado nas duas direções, com braço plantado sem classe.
-- [ ] AC4 — o gate tem **guarda de vacuidade** (varrer zero cabeçalho reprova) e está em `EXECUTAR`
-      do `run-local-gates.sh`, que é o consumidor que o `check-orphan-gates.sh` do upstream exige.
-- [ ] AC5 — o braço novo é falsificado por **`gh` falso no PATH que DELEGA ao real e deixa marca**,
-      nos três ramos (fala nossa por último, fala de outro por último, sem comentário) mais o ramo
-      de leitura falha, com o denominador fechando.
-- [ ] AC6 — a contagem de braços **deixa de ser escrita à mão** nos três sítios que hoje dizem
-      `cinco`: ela passa a ser derivada dos cabeçalhos, pela mesma razão que a lista de scripts só
-      nossos se deriva em vez de ser enumerada.
-- [ ] AC7 — nenhum `# custo:` novo é escrito como `zero` sem medição: a classe do braço de
-      Discussions é a medida pelo número de chamadas de API que ele faz.
+      🔴 **O escopo saiu MAIS LARGO que o escrito, por medição**: o braço lê as **abertas e as
+      fechadas**, e imprime o estado. Filtrar por aberta o deixaria silencioso para sempre — 3 de 3
+      são fechadas (T4 do ML-0A, confirmado por protótipo).
+- [x] AC2 — o braço novo **declara a classe de custo** na linha imediatamente seguinte ao cabeçalho,
+      e o `--sem-api` o **pula** nomeando-o, porque ele fala com a rede. Medido: `braco 6 (nossas
+      Discussions …): PULADO por --sem-api` e `NAO foram lidos os bracos 2 3 4 6`.
+- [x] AC3 — existe o **gate da convenção** que o script já declara: `scripts/check-leitura-avulsa-classe-de-custo.sh`.
+      Falsificado em **cinco** direções, não duas (ML-1A).
+- [x] AC4 — o gate tem **guarda de vacuidade** (varrer zero cabeçalho reprova) e está em `EXECUTAR`
+      do `run-local-gates.sh`. Ganhou também passo próprio no `local-gates.yml`, porque o acervo real
+      exercita só o ramo que passa.
+- [x] AC5 — o braço novo é falsificado por **`gh` falso no PATH que DELEGA ao real e deixa marca**:
+      5 caso(s) · 0 falha(s), com os três ramos, **dois** modos de falha do `gh` (rc≠0 e rc=0 com
+      saída vazia) e o controle do `--sem-api`. Limite declarado: o fake devolve o TSV final, então a
+      expressão jq é provada pela corrida real, não por ele.
+- [x] AC6 — a contagem de braços **deixa de ser escrita à mão**. 🔴 Eram **dois** sítios no script,
+      não três: o terceiro `cinco` fala de **propriedades**, e tocá-lo seria o erro de escopo que o
+      ML-0A antecipou.
+- [x] AC7 — nenhum `# custo:` novo é escrito como `zero` sem medição: o braço de Discussions custa
+      **1** chamada GraphQL (1390 ms, `totalCount=3`), medida por protótipo **antes** de a linha de
+      classe ser escrita, e por isso ele é `api`.
+
+**Achado do ciclo, fechado na mesma REQ (ML-1C):** a saída do braço novo imprimiu `ha 0 dia(s)` para
+fala de **19 h 32 min**, de ontem. O `idade_de` contava períodos de 24 h e rotulava `dia`, e a guarda
+que existia cobria só carimbo ilegível. Mesma família que esta REQ trata — instrumento afirmando o
+que o predicado não mede —, logo **ML novo na REQ vigente**, não REQ nova, com o PR aberto até os
+quatro sítios de chamada entrarem.
 
 ## Linked ADR
 <!-- Reference the ADR that governs this requirement -->
@@ -85,4 +97,4 @@ indistinguível de ausência, que a `ADR-2026-11-29` já decide.
 
 ## Linked Roadmap
 <!-- Reference the roadmap that implements this requirement -->
-Roadmap: docs/roadmaps/claude/wip/ROADMAP-2026-12-04-o-leitura-avulsa-nao-le-discussions-e-o-gate-da-convencao-de-custo-que-ele-declara-nao-existe.md
+Roadmap: docs/roadmaps/claude/done/ROADMAP-2026-12-04-o-leitura-avulsa-nao-le-discussions-e-o-gate-da-convencao-de-custo-que-ele-declara-nao-existe.md

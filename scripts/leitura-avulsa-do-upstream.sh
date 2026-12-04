@@ -5,7 +5,7 @@
 # por isso, e tambem porque ele fala com a rede.
 #
 # USO
-#   bash scripts/leitura-avulsa-do-upstream.sh              os cinco bracos
+#   bash scripts/leitura-avulsa-do-upstream.sh              todos os bracos
 #   bash scripts/leitura-avulsa-do-upstream.sh --sem-api    so os de custo ZERO
 #
 # ─────────────────────────────────────────────────────────────────────────────
@@ -104,6 +104,15 @@ na() { echo "  N/A: $1 — nada afirmado aqui. NAO leia isto como 'nada novo'.";
 # gate da Wave 1, que compara a contagem de `# custo: ` com a de cabecalhos.
 classe_do_braco() { sed -n "/^# ── $1\./{n;s/^# custo: //p;}" "$SELF" | head -1; }
 
+# 🔴 A contagem de bracos NAO se escreve a mao: ela se deriva dos cabecalhos
+# DESTE arquivo, pela mesma razao que a lista de scripts so nossos se deriva em
+# vez de ser enumerada. Ela ficou dois meses dizendo "cinco", e o sexto braco a
+# tornaria falsa no mesmo commit que o acrescenta.
+TOTAL_BRACOS="$(grep -cE '^# ── [0-9]+\.' "$SELF")"
+# Vacuidade: zero cabecalho aqui e derivacao quebrada, nao arquivo sem braco — e
+# "os 0 bracos responderam" seria absurdo impresso como veredito.
+[ "${TOTAL_BRACOS:-0}" -ge 1 ] || { echo "FALHA: zero cabecalho de braco casou em $SELF — a convencao mudou" >&2; exit 2; }
+
 # 🔴 Falha fechada do lado do custo: classe vazia ou diferente de `zero` NAO entra
 # no modo barato. Ver a propriedade 5.
 roda_braco() {
@@ -118,7 +127,7 @@ pular() { PULADOS="$PULADOS $1"; echo "braco $1 ($2): PULADO por --sem-api, cust
 # casa; repassar o sufixo Z poe tudo 3 h no futuro.
 local_de() { [ -n "${1:-}" ] && date -d "$1" '+%d/%m %H:%M' 2>/dev/null || echo "?"; }
 
-# Idade em dias de um carimbo ISO, como texto pronto para a saida.
+# Idade de um carimbo ISO, COM A UNIDADE, como texto pronto para a saida.
 #
 # 🔴 Ela e DERIVAVEL e e o que tria: "ha 5 dia(s)" responde "isto esfriou?" sem
 # afirmar de quem e a vez, que e o predicado que este braco nao tem. (D2 da
@@ -127,13 +136,38 @@ local_de() { [ -n "${1:-}" ] && date -d "$1" '+%d/%m %H:%M' 2>/dev/null || echo 
 # 🔴 Carimbo ilegivel sai "?", NUNCA 0: "ha 0 dia(s)" afirmaria que a fala e de
 # hoje, que e justamente o engano que este ML existe para tirar. Mesma familia do
 # `local_de`, que ja devolve "?" em vez de inventar data.
+#
+# 🔴 E A GUARDA ACIMA NAO ALCANCAVA O CASO QUE APARECEU — medido em 04/12/2026, na
+# saida do braco 6 recem-escrito. Ela cobre carimbo ILEGIVEL; o que saiu foi
+# carimbo perfeitamente legivel:
+#
+#     #664  ultimo: nos (03/12 15:16, ha 0 dia(s))      decorrido real: 19 h 32 min
+#     na borda:  1 h · 5 h · 23 h · ~24 h  ->  TODOS "0 dia(s)"
+#
+# O predicado conta PERIODOS DE 24 H decorridos; a palavra impressa era `dia`, que
+# o leitor le como dia de CALENDARIO. Sao perguntas diferentes, e `0` ao lado de
+# uma data de ontem e autocontraditorio na cara. Mesma familia do `rc` depois de um
+# cano: o sinal existe, responde outra pergunta, e o valor nao tem cara de errado.
+#
+# 🔴 A UNIDADE PASSOU A SER DO HELPER, e isso nao e estetica: ela estava nos QUATRO
+# sitios de chamada (`ha $(idade_de …) dia(s)`), logo o helper nao podia consertar
+# o rotulo sozinho — qualquer conserto interno sairia "ha 19 h dia(s)".
 idade_de() {
   [ -n "${1:-}" ] || { echo "?"; return; }
   _t="$(date -d "$1" '+%s' 2>/dev/null)"
   [ -n "$_t" ] || { echo "?"; return; }
   _n="$(date '+%s' 2>/dev/null)"
   [ -n "$_n" ] || { echo "?"; return; }
-  echo "$(( (_n - _t) / 86400 ))"
+  _s=$(( _n - _t ))
+  # Carimbo no FUTURO e dado estranho, nao idade: nomeia em vez de virar negativo.
+  [ "$_s" -ge 0 ] || { echo "no futuro"; return; }
+  if [ "$_s" -lt 3600 ]; then
+    echo "$(( _s / 60 )) min"
+  elif [ "$_s" -lt 86400 ]; then
+    echo "$(( _s / 3600 )) h"
+  else
+    echo "$(( _s / 86400 )) dia(s)"
+  fi
 }
 
 # O estado do trabalho de uma issue NOSSA, no acervo dele: issue -> REQ -> roadmap.
@@ -342,9 +376,9 @@ if roda_braco 3; then
       if [ "$au" = "—" ]; then
         echo "    #$n   sem comentario ainda"
       elif [ "$au" = "$ME" ]; then
-        echo "    #$n   ultimo: nos ($(local_de "$quando"), ha $(idade_de "$quando") dia(s))"
+        echo "    #$n   ultimo: nos ($(local_de "$quando"), ha $(idade_de "$quando"))"
       else
-        echo "    #$n   ultimo: $au ($(local_de "$quando"), ha $(idade_de "$quando") dia(s))"
+        echo "    #$n   ultimo: $au ($(local_de "$quando"), ha $(idade_de "$quando"))"
         com_fala_dele=$((com_fala_dele+1))
       fi
       # 🔴 O estado do trabalho, DERIVADO do acervo dele — e o unico sinal desta
@@ -463,10 +497,86 @@ else
 fi
 echo
 
+# ── 6. as NOSSAS Discussions, e quem falou por ultimo ────────────────────────
+# custo: api
+# O braco que faltava, medido em 04/12/2026: o usuario pediu "veja se kleber
+# evoluiu", os CINCO bracos responderam, e a pergunta NAO estava respondida —
+# porque a nossa nota da vespera vive numa Discussion, e nada aqui lia Discussion.
+# Eu supri a #664 A MAO, o que reinstala a dependencia de alguem lembrar: e o
+# mesmo defeito de 09/11 que fez este arquivo existir, noutra superficie.
+#
+# 🔴 O ESTADO SE IMPRIME, NUNCA SE FILTRA. Medido no protipo: filtrar
+# `closed == false` deixa o braco silencioso PARA SEMPRE, porque 3 de 3
+# Discussions nossas estao FECHADAS (#664 em 22/11, #525 e #594 em 12/11) — e a
+# #664 recebeu a nossa nota ONZE DIAS depois de fechada. Zero ali seria cegueira,
+# nao ausencia: o filtro obvio era o proprio defeito (T4 do ML-0A).
+#
+# 🔴 UMA chamada GraphQL para todo o braco — nao ha rota em `gh api` REST para
+# Discussion. O autor e filtrado no shell, com `awk -v`, porque interpolar o login
+# dentro da expressao jq seria texto nosso atravessando string de comando.
+if roda_braco 6; then
+  echo "NOSSAS Discussions no upstream, e quem falou por ultimo:"
+  disc_q='query($o:String!,$n:String!){ repository(owner:$o,name:$n){ discussions(first:50, orderBy:{field:UPDATED_AT,direction:DESC}){ totalCount nodes{ number closed closedAt author{login} comments(last:1){ totalCount nodes{ author{login} createdAt } } } } } }'
+  # 🔴 SEM cano: com `gh ... | awk` o `$?` seria o do AWK, que sai 0 com o `gh`
+  # falhando, e leitura falha viraria "denominador: 0". E a licao do braco 3, que
+  # eu cometi la antes de falsificar.
+  disc_cru="$(gh api graphql -f query="$disc_q" -F o="${REPO%%/*}" -F n="${REPO##*/}" \
+    --jq '.data.repository.discussions | "TOTAL\t\(.totalCount)", (.nodes[] | "D\t\(.number)\t\(.closed)\t\(.closedAt // "-")\t\(.author.login // "-")\t\((.comments.nodes[0].author.login) // "-")\t\((.comments.nodes[0].createdAt) // "-")\t\(.comments.totalCount)")' 2>/dev/null)"
+  rc_disc=$?
+  if [ "$rc_disc" -ne 0 ] || [ -z "$disc_cru" ]; then
+    na "nao consegui ler as Discussions de $REPO por graphql (gh saiu $rc_disc)"
+  else
+    no_repo="$(printf '%s\n' "$disc_cru" | awk -F'\t' '$1=="TOTAL"{print $2}')"
+    nossas_d="$(printf '%s\n' "$disc_cru" | awk -F'\t' -v me="$ME" '$1=="D" && $5==me {print}')"
+    total_d="$(printf '%s\n' "$nossas_d" | grep -c .)"
+    echo "  denominador: $total_d Discussion(s) nossa(s) de ${no_repo:-?} no repo — ABERTAS E FECHADAS"
+    d_fala_dele=0
+    # 🔴 `while` num CANO roda em SUBSHELL, e `problemas` incrementado lá se
+    # PERDERIA. O braco 2 mede isso. Aqui o laco le de uma string via here-string,
+    # entao roda no shell principal.
+    while IFS=$'\t' read -r _ num fechada quando_f _autor ult_au ult_em ncom; do
+      [ -n "${num:-}" ] || continue
+      if [ "$fechada" = true ]; then
+        est_d="fechada em $(local_de "$quando_f")"
+      else
+        est_d="ABERTA"
+      fi
+      # Os TRES ramos imprimem FATO, como no braco 3: nenhum conclui de quem e a
+      # vez. (D1 da ADR-2026-11-30.)
+      if [ "$ncom" = 0 ] || [ "$ult_au" = "-" ]; then
+        echo "    #$num   $est_d · sem comentario ainda"
+      elif [ "$ult_au" = "$ME" ]; then
+        echo "    #$num   $est_d · ultimo: nos ($(local_de "$ult_em"), ha $(idade_de "$ult_em")) · $ncom coment."
+      else
+        echo "    #$num   $est_d · ultimo: $ult_au ($(local_de "$ult_em"), ha $(idade_de "$ult_em")) · $ncom coment."
+        d_fala_dele=$((d_fala_dele+1))
+      fi
+      # 🔴 Fala DEPOIS do fechamento e fato derivavel, e e o caso da #664: nota
+      # deixada em fio fechado nao reabre nada e nao notifica como issue aberta.
+      # Carimbo ISO em UTC ordena lexicalmente, entao a comparacao e de string.
+      if [ "$fechada" = true ] && [ "$ult_em" != "-" ] && [ "$quando_f" != "-" ] \
+         && [ "$ult_em" \> "$quando_f" ]; then
+        echo "           🔴 o ultimo comentario e POSTERIOR ao fechamento do fio"
+      fi
+    done <<EOF_DISC
+$nossas_d
+EOF_DISC
+    # O denominador fica, e a linha diz o que o numerador conta — propriedade 4.
+    echo "  com fala de outro autor por ultimo: $d_fala_dele de $total_d"
+    # 🔴 Residual declarado NA SAIDA, porque o predicado nao o cobre: `comments`
+    # devolve comentario de TOPO. Resposta aninhada sob um comentario nao muda o
+    # ultimo de topo, logo nao aparece aqui.
+    echo "  (le comentario de TOPO; resposta aninhada nao move este predicado)"
+  fi
+else
+  pular 6 "nossas Discussions (quem falou por ultimo)"
+fi
+echo
+
 if [ "$MODO" = sem-api ]; then
   if [ -n "$PULADOS" ]; then
     echo "🔴 --sem-api: NAO foram lidos os bracos$PULADOS."
-    echo "   esta leitura NAO cobre issue nossa, PR dele nem comentario."
+    echo "   esta leitura NAO cobre issue nossa, PR dele, comentario nem Discussion."
   fi
   if [ "$problemas" -gt 0 ]; then
     echo "🔴 $problemas braco(s) N/A: nem a parte de custo zero pode ser afirmada."
@@ -489,4 +599,4 @@ if [ "$problemas" -gt 0 ]; then
   echo "🔴 $problemas braco(s) N/A: esta leitura esta INCOMPLETA."
   exit 2
 fi
-echo "leitura completa: os cinco bracos responderam."
+echo "leitura completa: os $TOTAL_BRACOS bracos responderam."
