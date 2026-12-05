@@ -3026,6 +3026,88 @@ censo: ele classifica o **par**, não o run. Ali o par passou e o run falhou por
 aquela coluna como veredito do par seria a mesma confusão que o `status` do run no lugar do estado dos
 jobs.
 
+##### ✅ O 21º abandono, e com ele o par mais forte sobre a dispensa: MESMA ÁRVORE, dois eventos, vereditos OPOSTOS — 04/12/2026
+
+Medido às 16:26, no push do merge do nosso #379, com o censo lido **depois** de o run concluir e **sem
+re-execução nenhuma** no meio — a ordem que o re-run de 02/12 cobrou:
+
+```
+run 47382397116 (quality.yml, push bde44b7b)   attempt=1   failure
+  classify                            success    runner atribuido              10 s
+  shim-byte-identity (ubuntu-latest)  success    runner=1000019601             21 s   <- controle
+  shim-byte-identity (macos-latest)   cancelled  runner=VAZIO                 902 s
+  shim-byte-identity-gate             failure    runner atribuido               3 s
+
+censo N=12   VERDE 2 · ABANDONADO 6 · DISPENSADO 4 · INDETERMINADO 0   (2+6+4+0 = 12)
+             ultimo abandono: 04/12 14:01 push bde44b7b · 0 run(s) mais novos
+             🔴 o run MAIS NOVO do conjunto e um abandono: a janela esta ABERTA
+```
+
+Assinatura idêntica às vinte anteriores, e o braço de `ubuntu-latest` da **mesma matriz** verde em 21 s
+**com** runner continua sendo o que prova que não é o conteúdo do job. O episódio vai a **21 abandonos
+em nove dias distintos**, com 04/12 em **3** (11:42 no PR, 12:21 e 14:01 nos pushes).
+
+🔴 **E o `ABANDONADO 6` acima é PISO, não total** — a lição que o próprio censo rendeu nesta mesma
+data, aplicada à leitura do mesmo dia.
+
+###### 🔴 O par: a árvore é IDÊNTICA nas duas pontas, e só o EVENTO difere
+
+```
+arvore 5acda08809db7c179182013cbe5dde69bb1bb8f7   a MESMA em 54f389e4 e em bde44b7b
+  pull_request 54f389e4   classify success · shim-byte-identity SKIPPED · gate success
+  push         bde44b7b   classify success · shim-byte-identity RODOU   · gate failure
+```
+
+**Zero byte de diferença de conteúdo**, porque o merge por `--merge` sobre base que não andou carrega a
+árvore do head — conferido por `git rev-parse <ref>^{tree}` nas duas pontas, não presumido do tipo de
+merge.
+
+🔴 **A causa está LIDA DO PREDICADO, não inferida do resultado:**
+
+```yaml
+BASE_SHA: ${{ github.event.pull_request.base.sha }}      # <- NAO EXISTE num evento `push`
+if [[ -n "${BASE_SHA:-}" ]] && git cat-file -e "${BASE_SHA}:scripts/check-shim-diff-applies.sh"
+else   "classificador ausente na BASE ou BASE_SHA vazio → aplicavel (D2)"
+       echo "diff_is_inert=false" >> "$GITHUB_OUTPUT"
+```
+
+**No `push` não há classificação possível**, porque o contexto de PR não existe — então o `classify`
+sai `success` **declarando aplicável**, e o conjunto inerte nunca é consultado.
+
+🔴 **Isto APERTA duas afirmações deste arquivo em vez de contradizê-las, e as duas estavam certas e
+LARGAS:**
+
+| o que já está escrito | o que o par acrescenta |
+|---|---|
+| *"a dispensa é para PR de **documentação pura**"* e `scripts/` fica fora do conjunto inerte | verdade, e **insuficiente**: no `push` o conjunto não é lido, então **nem um diff 100% inerte dispensa** |
+| *"com a D2, a byte-identidade passa a ser medida **só no `push`** […] para diff inerte ela acaba não sendo medida em nenhum dos dois eventos"* | a conclusão era essa mesma; o que faltava era o **mecanismo** — é a ausência de `BASE_SHA`, não uma escolha de conjunto |
+
+E é isso que explica, retroativamente, **todo** o acervo desta seção: por que todo `push` paga macOS e
+todo PR de docs é dispensado, **inclusive quando o conteúdo é byte a byte o mesmo**. O censo de 03/12
+já mostrava a sequência `push ABANDONADO → PR DISPENSADO → PR DISPENSADO → push ABANDONADO`; aqui ela
+deixa de ser padrão observado e passa a ser consequência de um predicado escrito.
+
+**E isto NÃO é defeito do produto, pela mesma razão já registrada:** o `classify` faz exatamente o que
+o workflow declara, e a mensagem do gate continua exata — *"a byte-identidade do shim **NÃO foi
+verificada** nesta corrida"*, não verificada, não quebrada. 🔴 **A alavanca é NOSSA** (a pergunta de
+atributo de conta ao suporte do GitHub), não dele, e **o `quality.yml` não se edita aqui** — tirar o
+braço de macOS seria apagar o sinal em vez de lê-lo.
+
+###### Id de run digitado de memória dá 404, e o instrumento é derivar
+
+Ao procurar o run de `pull_request` daquele head eu **escrevi um id de memória** e levei um `404` em
+duas chamadas seguidas. O que funcionou foi derivar, em dois passos — e o segundo é o instrumento que
+esta seção já nomeia como o que fica à frente do `actions/runs`:
+
+```bash
+FULL=$(git rev-parse 54f389e4)
+MSYS_NO_PATHCONV=1 gh api "repos/<repo>/commits/$FULL/check-suites?per_page=20" --jq '.check_suites[]|"\(.id) \(.conclusion) runs=\(.latest_check_runs_count)"'
+```
+
+🔴 **E o `?head_sha=<sha curto>` do `actions/runs` devolveu VAZIO** — ele exige o sha de 40, como o
+`POST git/refs` da recuperação de PR empilhado. Vazio ali é a forma plausível de errado: não acusa
+nada, e tem a cara de *"não houve corrida nesse head"*.
+
 #### 🔴 O laço que esta seção publicava NÃO via abandono real — medido em 09/11/2026
 
 Ele lia `actions/runs/<id>/jobs` e selecionava por `macos`. A API devolveu conjunto **parcial**, em
@@ -3122,6 +3204,21 @@ conjunto inerte:  docs/  vault/  .claude/agent-memory/  *.md da raiz
 PRs de gate continua enfileirando macOS. A dispensa é para PR de **documentação pura**. E, como a
 classificação vem da BASE, ela só pode disparar em PR aberto **depois** de o `quality.yml` novo estar
 na nossa `main` — o primeiro PR do sync ainda paga.
+
+> 🔴 **A frase acima está certa e é LARGA — medido em 04/12/2026, e a palavra que falta é `PR`.** Ela
+> fala do conjunto inerte como se ele decidisse sempre; no evento **`push`** ele **nunca é consultado**,
+> porque o `BASE_SHA` do `classify` vem de `github.event.pull_request.base.sha` e ali não existe. Então
+> **nem um diff 100% inerte dispensa num push.**
+>
+> ```
+> arvore 5acda088, IDENTICA nas duas pontas
+>   pull_request 54f389e4   shim-byte-identity SKIPPED · gate success
+>   push         bde44b7b   shim-byte-identity RODOU   · gate failure
+> ```
+>
+> O par com árvore idêntica e o predicado estão no bloco **"O 21º abandono"**, acima. Esta seção **fica
+> como está** porque é ela que descreve o conjunto inerte e a defesa da versão da BASE, que continuam
+> exatos para o caminho de `pull_request` — o que se acrescenta é por onde ela não passa.
 
 ### Como mesclar enquanto a condição vive
 
