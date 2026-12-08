@@ -3001,6 +3001,10 @@ dele, e vêm dos blocos datados acima. Para alcançar mais fundo, pagine.
 abandono levando ~900 s para se manifestar. O que está medido aqui são **runs concluídos**; o veredito
 da janela não foi tocado.
 
+**Esta derivação foi levada à #664 no mesmo dia**, por ordem do usuário, como correção datada da
+seção 2 do post de 03/12 — ver o bloco *"A CORREÇÃO da faixa foi postada na #664"*, abaixo, que é
+onde está medido o prazo em que a faixa em presente apodreceu.
+
 ##### ✅ A nota foi postada na #664 em 03/12/2026, por ordem do usuário — e TRÊS armadilhas foram pegas ANTES do post
 
 [Comentário 20116070](https://github.com/kgsaran/trackfw/discussions/664#discussioncomment-20116070).
@@ -3045,6 +3049,59 @@ gh api graphql -f query='mutation($d: ID!, $body: String!) { addDiscussionCommen
 conferir, **o `--jq` acrescenta um newline final**: a primeira comparação acusou `82a83` e **+1 byte**,
 que é diff **fantasma** e tem a cara exata de truncamento invertido. Normalize o newline final nas
 duas pontas antes do `cmp`; o `+1` que sobra é do instrumento, não do post.
+
+###### ✅ A CORREÇÃO da faixa foi postada na #664 em 08/12/2026, por ordem do usuário — e o presente apodreceu em 1 h 47 min, o recorde deste arquivo
+
+[Comentário 20238484](https://github.com/kgsaran/trackfw/discussions/664#discussioncomment-20238484),
+corrigindo a **seção 2** do comentário anterior. Ela leva o teto de **72 s**, o conjunto de sete
+pontos, a razão de eu ter perdido o teto por quatro dias, e o achado do evento — tudo abrindo,
+outra vez, com **não é pedido**.
+
+🔴 **O que o comentário de 03/12 publicava era `24–42 s`, em PRESENTE, sobre três observações — e ele
+foi falsificado 1 h 47 min depois do próprio post:**
+
+```
+o post                       comentario 20116070   03/12  18:16:52Z
+o run que o derrubou         47191934492            03/12  20:04:20Z   67 s
+distancia                    1 h 47 min 28 s
+```
+
+**É o intervalo mais curto já registrado neste arquivo**, e os anteriores eram **2 h 41** (o `hoje`
+do Defender, em 10/11) e **13 h** (o `npm i -g trackfw@9.3.2`, em 08/10). Mesma causa nas três:
+afirmação em **presente**. 🔴 **E esta é a pior das três pelo lugar**, não pelo prazo — as outras duas
+estavam neste arquivo, onde a emenda custa um `Edit`; esta estava em **post público**, onde o conserto
+custa um segundo comentário e o leitor pode ter lido o número errado no intervalo.
+
+**O número no post NÃO foi editado, e a razão é a forma:**
+
+```
+as 3 linhas do bloco      `17/11 28 s` · `02/12 27 s` · `02/12 42 s`   medicao DATADA e CORRETA
+editar as 3               falsificaria medicao
+editar so a linha da faixa  tabela com 3 pontos + texto com 7 = contradicao interna
+```
+
+Então a saída foi **correção aditiva e datada**, que é a regra desta casa aplicada a post em vez de a
+seção: *"a citação fica datada em vez de apagada"*. 🔴 **E ela é reversível** — comentário se apaga,
+edição de comentário não se desfaz —, o que é o argumento que decide quando as duas formas parecem
+servir.
+
+🔴 **E eu afirmei ao usuário que o post publicava `67`, de memória, sem reler.** Publicava `24–42`:
+o 67 nem existia quando ele saiu. **Conteúdo de post publicado se lê, não se recorda** — e é o mesmo
+instrumento que esta própria seção já prescreve para conferir o corpo depois de enviar, usado antes
+de falar em vez de só depois de postar.
+
+**A verificação, pela rota do bloco acima:**
+
+```
+cmp local x remoto, newline final normalizado    IDENTICOS
+bytes  local 3639 · remoto 3640                  o +1 e do `--jq`, o diff fantasma
+CR     0 nas duas pontas
+🔴 2/2  ·  backtick 56/56  ·  · 11/11  ·  → 5/5  ·  — 7/7
+relogio no corpo, por regex ANTES de enviar      0 ocorrencia(s)
+```
+
+A última linha é a armadilha de 03/12 virando **passo mecânico**: em vez de lembrar que post público
+não leva relógio, varra `[0-9]{2}:[0-9]{2}` no arquivo antes do `addDiscussionComment`.
 
 ##### 🔴 O 20º abandono, e a JANELA DO CENSO rolou para fora do início do episódio — 04/12/2026
 
