@@ -7186,3 +7186,83 @@ corrigiu em duas células. A segunda imprime `cabecalhos · com classe · SEM cl
 qualquer uma das três recusas. A terceira diz, em linha própria, **o que o modo barato não cobriu**.
 
 ---
+
+## ✅ O #717 dele é de segurança do `serve`, e a nossa exposição é ZERO por DUAS premissas ausentes — medido em 08/12/2026
+
+O [#717](https://github.com/kgsaran/trackfw/pull/717) foi aberto às **17:27** de 08/12 — *"fix(serve):
+sem home exposto, sem CORS e Host validado (REQ-2026-11-23)"*, **+2740 −105 em 31 arquivos**. A branch
+é `fix/trackfw-serve-expoe-caminho-absoluto-de-adr-global`, tip **`0ae501c1`** (17:43).
+
+🔴 **O SHA está escrito de propósito**, pela regra que este arquivo já pagou uma vez: *"medição de
+branch alheia leva o SHA, pela mesma razão que número de versão não se chumba — o nome do ponteiro
+não é o que se mediu."*
+
+**A cadeia inteira num dia, derivada do `git log` e não de prosa:**
+
+```
+13:43  REQ em wip, Wave 0 planejada                       ec3195ff
+14:32  ML-0A  Wave 0 auditada                             ab336b13
+15:26  ADR    "serve sem home exposto, sem CORS, Host validado"   7972bb71
+15:37  ML-1A  sem CORS e Host validado contra DNS rebinding       66404a36
+15:56  ML-1B  ADR global com id `~/...`, drawer so por id enumerado  7a7e6154
+16:25  red team da Wave 2 — ML-2C corretivo ABERTO por ele mesmo   492e5b89
+16:51  ML-2C  home do homedir, symlink intra-home                  8bf1f112
+16:56  ML-2D  IsADRFileName como fonte unica                       8e467e8d
+17:43  Wave 3 concluida                                           0ae501c1
+```
+
+### 🔴 São DOIS defeitos no mesmo PR, e cada um tem premissa própria — a nossa exposição é zero por razões DIFERENTES
+
+Ler *"exposição zero"* como um fato só esconderia que as causas não têm nada a ver uma com a outra:
+
+| metade | premissa que ela exige | aqui |
+|---|---|---|
+| caminho absoluto de ADR global vazando | `adr_dirs` com caminho **global** (`~/...`) | **ausente** |
+| CORS aberto · Host sem validação (DNS rebinding) | o `serve` **rodando** | **não estava rodando** |
+
+```
+adr_dirs no nosso trackfw.yaml   - docs/adr        <- so RELATIVO
+ocorrencias de `~` no arquivo    0
+~/.trackfw/                      EXISTE, 6 entrada(s)
+~/.trackfw/adr                   AUSENTE           <- nem o diretorio existe
+trackfw.exe em execucao (Win32)  nenhum   ·   porta 4080 escutando   nenhuma
+```
+
+🔴 **A primeira metade é zero por uma decisão tomada por OUTRO motivo, e isso é o achado.** O
+`- ~/.trackfw/adr` em `adr_dirs` é exatamente o que o `trackfw update` acrescentaria — e este arquivo
+registra desde 12/10 que **não se roda `trackfw update` na raiz deste fork**, porque ele custa 62
+linhas de medição. A decisão foi tomada para preservar texto; o efeito colateral é nos manter fora do
+alcance deste defeito. **Não foi previsão nem sorte: é consequência derivável de configuração que já
+estava escrita.**
+
+### Os limites, declarados
+
+- 🔴 **O `serve` não estar rodando é fato DATADO desta máquina, e apodrece.** Em 08/12 19:19 não havia
+  processo nem porta; o registro deste arquivo diz que existiu um `serve --service` do usuário em
+  17/11. **Se ele voltar ao ar antes do merge do #717, a segunda metade passa a ter superfície viva** —
+  e a derivação está abaixo, em vez de uma afirmação em presente.
+- **Não medi se o nosso `serve` é de fato vulnerável** a DNS rebinding ou a CORS. O que está derivado
+  é que o conserto **não está na nossa árvore** (`commits a trazer: 0` sobre a `main` dele, e o PR
+  aberto) e que a premissa de execução estava ausente. **Ausência de premissa não é prova de código
+  são.**
+- 🔴 **Nada aqui prevê o custo do sync**, pela ordem de 14/11: o conjunto do PR é 31 arquivos em
+  `internal/serve`, `internal/validator`, `docs/` e `vault/`, e **quem mede é o `upstream-sync.sh`
+  quando ele mesclar**, não este texto.
+
+### O derivável, para quando isto envelhecer
+
+```bash
+grep -c '~' trackfw.yaml
+powershell -NoProfile -Command "Get-NetTCPConnection -State Listen -LocalPort 4080 -ErrorAction SilentlyContinue"
+```
+
+**0 na primeira = nenhum caminho global em `adr_dirs`, logo a primeira metade não alcança.** Saída
+vazia na segunda = o `serve` não está no ar, logo a segunda metade também não. 🔴 **A sonda de processo
+é pelo Win32** (`Get-CimInstance Win32_Process` / `Get-NetTCPConnection`), **nunca o `ps` do MSYS**,
+que esta casa já registra como **cego** para processo de Windows — é a mesma lição das órfãs da vigia e
+do `opencode.exe` que sobreviveu ao `TaskStop`.
+
+🔴 **E `grep -c` devolvendo `0` sai com `rc=1` e ABORTA uma cadeia `&&`** — aconteceu ao derivar isto,
+e a cadeia morreu antes de ler o fim do arquivo. É a sétima grafia do `$?` que responde outra pergunta
+registrada aqui, e a primeira em que o contador está **certo**: zero é o veredito desejado, e o shell o
+trata como falha. Rode-o sozinho, ou com `|| true`.
