@@ -2726,6 +2726,10 @@ a mesma bimodalidade que o censo de 06/11 registrou em 99 braços.
 > 03/12 17:04, no bloco *"O pool voltou em 67 s"*, abaixo. A frase original dizia *"a faixa **é** de
 > 24 a 42 s"*, em presente, sobre três observações: **a bimodalidade sobreviveu, o limite superior
 > não.** Daí o `Com essas três` acrescentado acima.
+>
+> 🔴 **E o `67 s` era o máximo de QUATRO — o teto medido hoje é 72 s**, porque a lista de pontos era
+> escrita à mão e faltavam três. O conjunto se **deriva**, e a derivação está no bloco *"A faixa de
+> recuperação se DERIVA"*, no fim desta seção. **Não acrescente ponto a esta lista: derive-a.**
 
 **E a ordem registrada acima foi aplicada na primeira oportunidade, sem precisar do remédio:** o censo
 foi lido **antes** de qualquer re-execução, e não houve nenhuma — o run saiu verde sozinho. A regra não
@@ -2914,7 +2918,9 @@ censo   ultimo abandono: 03/12 16:02 push 38059b27 · 2 run(s) mais novos, 0 com
 ```
 
 🔴 **A faixa de recuperação passou de 24–42 s para 24–67 s**, e é isso que faz este ponto valer
-registrado: `28 · 27 · 42 · 67`. **A bimodalidade continua intacta** — 67 s está a uma ordem de
+registrado: `28 · 27 · 42 · 67`. 🔴 **Esses quatro pontos são os que eu havia escrito à MÃO, e o
+conjunto real é maior — o teto é 72 s**; a derivação está no bloco *"A faixa de recuperação se
+DERIVA"*, no fim desta seção. **A bimodalidade continua intacta** — 67 s está a uma ordem de
 grandeza dos 901–903 s —, mas o limite superior que o bloco de 02/12 publicava **em presente** era o
 máximo de três observações, não uma propriedade. **Quatro pontos não fecham distribuição**; o que o
 quarto diz é que o teto não estava medido.
@@ -2926,6 +2932,74 @@ dia:** `attempt=1`, do push que seguiu o abandono, com o pool entregando por con
 censo, que imprime a ressalva ao lado citando o precedente de **1 abandono em 76 braços ao longo de
 15 dias**. Contra **17 abandonos em oito dias**, dois verdes é ruído. **Reabrir continua derivável, e
 o laço agora ancora aqui: abandono mais novo que `38059b27` reabre.**
+
+###### 🔴 A faixa de recuperação se DERIVA — a lista à mão tinha quatro pontos e faltavam TRÊS, e o teto é 72 s
+
+Derivado em **08/12/2026 às 13:25**, porque o usuário pediu para registrar o **69 s** do run do nosso
+#381. 🔴 **O 69 s não é o teto, e nunca foi o ponto mais alto:** o teto é **72 s**, atingido em
+**04/12 11:19** — quatro dias antes do pedido, e **sem nunca ter sido registrado**.
+
+```
+16 run(s) CONCLUIDOS de quality.yml   ·  janela 03/12 13:01Z .. 08/12 14:49Z
+
+RUN          EVENTO        ATT CONCL      DUR    RUNNER
+48086078788  pull_request  1   success     69s   1000019708   <- o pedido, #381
+47526891860  push          1   success     71s   1000019656   <- NAO registrado
+47352782510  pull_request  1   success     72s   1000019494   <- NAO registrado, e e o TETO
+47191934492  push          1   success     67s   1000019403   <- o "quarto ponto" escrito a mao
+os 6 restantes com braco  cancelled  901-902s   runner=0
+dispensados pelo classify        6, TODOS `pull_request`      10 + 6 = 16
+```
+
+**O denominador reconcilia**, e a última linha é o controle da dispensa: **zero `push` dispensado**,
+que é a consequência do `BASE_SHA` não existir naquele evento — o mecanismo já registrado no bloco
+*"O 21º abandono"*.
+
+🔴 **E o ponto de 72 s JÁ ESTAVA no arquivo, sem número.** O bloco *"Duas observações do dia"* diz
+*"a primeira corrida do próprio #378 foi VERDE no macOS: `dbbaa6e7` às 11:19 saiu `VERDE`"* — é este
+run. O censo **classifica** (`VERDE · ABANDONADO · DISPENSADO · INDETERMINADO`) e **não cronometra**,
+então o verde entrou no registro como balde e o teto passou batido. **Classificação não é medição**, e
+a distância entre as duas foi de 5 s de teto por quatro dias.
+
+**O conjunto, hoje:**
+
+```
+27 · 28 · 42 · 67 · 69 · 71 · 72        recuperacao, 7 pontos
+901 · 902 · 903                          abandono
+nada entre 72 e 901
+```
+
+A **bimodalidade sobreviveu ao terceiro alargamento** — é a quarta vez que ela se confirma neste
+acervo, contra 99 braços em 06/11, três pontos em 02/12 e quatro em 03/12. 🔴 **O que não sobrevive é
+o teto**: 42 → 67 → 72, e as três vezes o número publicado era o **máximo das observações de então**,
+nunca uma propriedade. **Sete pontos não fecham distribuição tampouco.**
+
+🔴 **E o EVENTO não é o discriminante do pool**, o que mata uma leitura tentadora: há recuperação em
+`push` (71, 67) **e** em `pull_request` (72, 69), e abandono nos dois também — o `4801e291` de 04/12
+11:42 é `pull_request` e saiu em 901 s. Quem difere por evento é a **dispensa** do `classify`, não a
+entrega de máquina.
+
+**A derivação, e é ela que fica — não a lista:**
+
+```bash
+gh api "repos/lourivalgarciajunior/trackfw/actions/runs?per_page=100" --jq '[.workflow_runs[]|select(.path==".github/workflows/quality.yml")|select(.status=="completed")|[.id,.event,.run_attempt,.created_at]|@tsv][]'
+```
+
+e, por run, o braço com a duração:
+
+```bash
+gh api "repos/lourivalgarciajunior/trackfw/actions/runs/<id>/jobs?per_page=50" --jq '.jobs[]|select(.name=="shim-byte-identity (macos-latest)")|[.conclusion,.started_at,.completed_at,(.runner_id|tostring)]|@tsv'
+```
+
+🔴 **A janela é PISO, não censo** — e isto é a mesma lição do `N` do censo, por outra porta: o
+`per_page=100` conta runs de **todos** os workflows, então o subconjunto de `quality.yml` que sobra
+começa em **03/12**. Os três pontos mais antigos (28 s em 17/11, 27 s e 42 s em 02/12) estão **fora**
+dele, e vêm dos blocos datados acima. Para alcançar mais fundo, pagine.
+
+🔴 **O censo NÃO foi lido nesta derivação, de propósito:** o merge do #381 saiu às 13:10 e o run de
+`push` dele estava **em curso** às 13:25 — exatamente os ~15 min cegos que esta seção documenta, com
+abandono levando ~900 s para se manifestar. O que está medido aqui são **runs concluídos**; o veredito
+da janela não foi tocado.
 
 ##### ✅ A nota foi postada na #664 em 03/12/2026, por ordem do usuário — e TRÊS armadilhas foram pegas ANTES do post
 
