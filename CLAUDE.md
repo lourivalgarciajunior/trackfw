@@ -7266,3 +7266,162 @@ do `opencode.exe` que sobreviveu ao `TaskStop`.
 e a cadeia morreu antes de ler o fim do arquivo. É a sétima grafia do `$?` que responde outra pergunta
 registrada aqui, e a primeira em que o contador está **certo**: zero é o veredito desejado, e o shell o
 trata como falha. Rode-o sozinho, ou com `|| true`.
+
+---
+
+## ✅ O censo do CI tem TRÊS níveis com números diferentes — e a redundância que eu achei já estava DECIDIDA há dois meses
+
+Medido em 09/12/2026, porque o usuário perguntou quantos passos o CI dele tem, quantos o nosso tem, e
+se todos são necessários. 🔴 **"Passo" não tem um número: tem três**, e responder com um só é escolher
+o denominador sem declarar.
+
+### Os três níveis, e o terceiro é o que decide
+
+```
+                       dele (upstream/main)        nosso (HEAD)
+workflows                9                          10      <- +1: local-gates.yml, so nosso
+  os 9 compartilhados    git diff --quiet  ->  BYTE A BYTE IDENTICOS nos nove
+jobs declarados         34                          36
+passos declarados      343                         359
+
+on: pull_request         4 wf · 24 check · 150 passo    5 wf · 26 check · 166 passo
+push de BRANCH           0  (tudo filtrado p/ main      2 check ·  16 passo
+                             ou p/ tag v*)                 ^ as 2 duplicatas conhecidas
+total por PR            24                          28 declarado
+```
+
+🔴 **O observado RECONCILIA com o derivado, e a dispensa explica a diferença.** No nosso #384 saíram
+**27 linhas / 25 nomes**, e o run real tem exatamente 27 jobs:
+
+```
+quality.yml (PR)        20 job(s)   <- 21 menos 1: o classify dispensou o shim-byte-identity
+local-gates.yml (PR)     2          e a matriz de 2 colapsou em 1
+local-gates.yml (push)   2          <- a duplicata: UM workflow, DOIS eventos
+trackfw-gate · trackfw-validate · pr-closing-keyword   1 cada
+                        27 = as 27 linhas de `gh pr checks`
+```
+
+### 🔴 Dos 359 passos declarados, 193 NUNCA entram num PR
+
+```
+check-annotations.yml     3 passo   on: workflow_run
+windows-census.yml       76 passo   on: workflow_dispatch
+windows-probe.yml        38 passo   on: workflow_dispatch        } 117 nunca automaticos
+release.yml              70 passo   on: push TAGS v*
+deploy-docs.yml           6 passo   on: push main + paths site/**
+                        193                     166 + 193 = 359
+```
+
+**Contar 359 como "o custo do CI" é contar o denominador errado** — mais da metade só roda a mão, em
+release, ou quando `site/**` muda. É a mesma família do *verde sem denominador*, pelo lado do custo em
+vez do veredito.
+
+### 🔴 E o furo foi do MEU instrumento: `tags` não estava nas chaves que a sonda olhava
+
+A primeira passada classificou o `release.yml` como `push` **sem filtro**, porque o meu leitor de YAML
+inspecionava `branches`, `paths`, `paths-ignore`, `branches-ignore` e `types` — e **não** `tags`. O
+arquivo cru diz `push: tags: ['v*']`.
+
+```
+o que a sonda disse      release.yml  push SEM FILTRO  ->  11 check · 70 passo por push
+o que o arquivo diz      push: tags: ['v*']            ->  ZERO por push de branch
+```
+
+**Sem ler o arquivo cru eu teria publicado 11 checks e 70 passos a mais no custo de push.** Mesma
+família do contador que procurou `divergen|inert` e devolveu 0 com o aviso impresso duas linhas acima:
+**o discriminante é o texto medido, nunca a chave que eu suponho que importe.**
+
+### 🔴 A redundância `trackfw-gate` × `trackfw-validate` é REAL — e está decidida desde 29/09/2026
+
+Os dois rodam o **mesmo** job: mesmo `checkout`, mesma âncora de `origin/main`, mesmo
+`go build -o /usr/local/bin/trackfw`, mesmo `trackfw validate`. O comentário do próprio `validate`
+admite — *"See trackfw-gate.yml for full rationale. Same fetch step"*. E o gatilho do `gate`
+(`pull_request: branches:[main]`) é **subconjunto estrito** do do `validate` (`pull_request` sem
+filtro), então em todo PR nosso os dois correm e dão o mesmo veredito sobre a mesma árvore.
+
+**A varredura do acervo dele é o que impediu o #497 outra vez.** A
+`ADR-2026-09-29-o-produto-entrega-um-workflow-de-governanca-por-projeto-…` decide os quatro pontos:
+
+```
+D1  um workflow de governanca por projeto; o canonico e o trackfw-gate.yml
+D2  o gerador NAO escreve o gate.yml quando o validate.yml ja existe
+D3  🔴 nada e removido automaticamente — quem JA tem os dois MANTEM os dois
+D4  o doctor AVISA quando os dois estao presentes
+```
+
+🔴 **E o Context dela é mais forte que a minha derivação em três pontos que eu não tinha:** o custo foi
+medido num consumidor real (**#451**, repo privado em plano free, 2.000 min/mês, duas execuções do
+mesmo veredito por evento); a janela de ter só um é **transiente** (o primeiro `update` escreve o
+outro, então não existe adotante permanentemente servido por um só); e o argumento *"atendem públicos
+diferentes"* foi **falsificado** — `actions/setup-go@v7` provisiona o toolchain, e não há runner
+gerenciado do GitHub em que o `go install` falhe por ausência de Go.
+
+**A razão do D3 é exatamente o obstáculo que eu ia levantar, e escrito melhor:**
+
+> *"o nome do job removido pode ser um required check. Apagar por nós quebraria o merge protection de
+> quem adotou, sem que o produto tenha como verificar. 🔴 Trocar duplicação por merge protection
+> quebrada é um defeito pior que o que se corrige."*
+
+🔴 **Então a redundância NÃO vira issue, e o motivo não é escopo: é que a decisão existe.** Levá-la
+seria a terceira ocorrência do padrão que fechou o #497 e o #499 — proposta que colide com decisão já
+escrita no acervo dele, aqui agravada porque a ADR **antecipa a observação** e explica por que ela fica.
+
+### ✅ E o produto JÁ NOS DIZ — o `trackfw doctor` nunca havia sido rodado aqui
+
+O D4 **dispara nesta árvore**, medido por efeito com o binário 11.9.2 da árvore:
+
+```
+trackfw doctor   rc=0   3 finding(s)
+  [scaffold-workflow-duplicated] .github/workflows/trackfw-validate.yml
+     "...both run `trackfw validate` — trackfw-gate.yml is canonical (ADR-2026-09-29 D1).
+      Before removing, verify that governance-go-install is NOT in your repository's
+      required_status_checks: the product cannot check this for you."
+```
+
+**O meu achado era: já decidido, com razão melhor, e já reportado pelo próprio produto a cada
+`trackfw doctor`.** A derivação por gatilho de YAML estava **certa e redundante** — existe tipo de
+achado dedicado (`DoctorScaffoldWorkflowDuplicated`) para exatamente isto.
+
+🔴 **A lição durável não é sobre workflow: é que o `doctor` carrega achados sobre ESTE repositório que
+nenhum outro instrumento nosso mostra.** O `validate` sai `0 violações · 4 avisos` e não fala de
+nenhum dos três. Ele é leitura pura — só `--json` e `--remote`, nenhuma flag que adote ou conserte
+(conferido no `--help` **antes** de rodar).
+
+### A remoção não está liberada aqui, e isso se deriva
+
+```
+.github/required-status-checks.txt   12 nome(s) declarado(s) obrigatorio(s)
+  e o arquivo e IDENTICO ao dele (git diff --quiet upstream/main HEAD)
+governance-go-install  e  governance-install-script   AMBOS declarados
+dos 25 nomes observados no #384, obrigatorios presentes:  12 de 12
+```
+
+O pré-requisito que o remédio nomeia **não está satisfeito**. E conferir o **R** de verdade — o
+`required_status_checks` da API — é o `make check-required-full`, passo do protocolo de release que
+pede credencial de mantenedor. **Os 2 checks do `trackfw validate` duplicado ficam por CONTRATO, não
+por descuido.**
+
+### O terceiro achado do doctor é outro, e não é sujeira nossa
+
+```
+[scaffold-divergent] .github/workflows/trackfw-validate.yml
+  remedy: trackfw update   # content differs from the template trackfw v11.9.2 generates
+```
+
+🔴 O nosso arquivo é **byte a byte o dele**, então quem divergiu do template foi **o dele também**. E o
+remédio que ele imprime é `trackfw update`, que neste fork **não se roda** — custa 62 linhas de medição
+mais a legenda de estado traduzida. Fica como aviso **lido**, não como ação.
+
+### O derivável, porque nenhum número acima se escreve à mão
+
+```bash
+MSYS_NO_PATHCONV=1 git ls-tree -r --name-only upstream/main -- .github/workflows | wc -l
+git ls-files .github/workflows | wc -l
+grep -vcE '^\s*#|^\s*$' .github/required-status-checks.txt
+./bin/trackfw doctor
+```
+
+A diferença entre as duas primeiras linhas **é** o conjunto só nosso, e ela se confere com `comm`; a
+terceira é quantos bloqueiam merge; a quarta é o que o produto tem a dizer sobre este repositório. 🔴
+**O total de passos pede um leitor de YAML, e se for escrito ele tem de olhar `tags`** — foi a chave
+que faltou na minha primeira sonda, e é a que muda o custo de push em 70 passos.
