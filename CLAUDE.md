@@ -2329,6 +2329,34 @@ Medido por efeito em projeto temporário com os mesmos três agentes, antes de m
 
 ## ✅ A SÉTIMA janela de macOS abriu E FECHOU em 17/11/2026, entre 11:58 e 18:13 — a escassez é DA NOSSA CONTA, e a derivação é o que fica
 
+### 🔴 O vermelho de macOS NÃO se relata como pendência — ordem do usuário, 12/12/2026
+
+**Em ambiente Windows, a janela aberta de macOS não entra em relatório como coisa a fazer.** O
+usuário decidiu isto depois de a seção aparecer como pendência em leituras repetidas, e o registro
+deste arquivo é a favor dele: **não há ação nossa**.
+
+```
+o braco vive no quality.yml, que e arquivo do UPSTREAM — e nao se edita aqui
+a escassez e de CONTA, nao do pool  (a conta dele recebe runner nos MESMOS minutos)
+a alavanca e um ticket ao suporte do GitHub, que e do usuario para enviar
+```
+
+Relatar a cada passada é **ruído permanente**, que é exatamente o defeito que levamos ao upstream na
+[#530](https://github.com/kgsaran/trackfw/issues/530) — aviso que sempre acende deixa de ser lido.
+
+🔴 **O que NÃO muda, e é o que impede a regra de virar "ignore CI vermelho":**
+
+| | |
+|---|---|
+| critério 5 de merge | continua usando o par **por nome**, contra o último run da `main` |
+| `censo-macos.sh` | continua sendo o instrumento, e se roda **antes** de mesclar |
+| esta seção e as abaixo | **ficam** — o que sai é o *relato*, nunca a medição |
+| vermelho de **outro nome** | 🔴 **relata-se, sempre** — não é esta condição, e não se mescla |
+
+**A linha que decide é a assinatura**, não a palavra "macOS": `cancelled` com `runner` vazio em
+901–903 s, com o braço de `ubuntu-latest` da mesma matriz verde ao lado. Fora dela, é outro
+mecanismo — e aí volta a ser pendência.
+
 🔴 **Quem abriu e quem fechou esta seção foi o critério derivável escrito no fim dela, não alguém
 relendo o texto** — nas duas direções, no mesmo dia: o `censo-macos.sh` nomeou um run mais novo que o
 `047f6a67` (abriu), e depois nomeou um verde mais novo que o último abandono (fechou).
