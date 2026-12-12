@@ -7425,3 +7425,84 @@ A diferença entre as duas primeiras linhas **é** o conjunto só nosso, e ela s
 terceira é quantos bloqueiam merge; a quarta é o que o produto tem a dizer sobre este repositório. 🔴
 **O total de passos pede um leitor de YAML, e se for escrito ele tem de olhar `tags`** — foi a chave
 que faltou na minha primeira sonda, e é a que muda o custo de push em 70 passos.
+
+---
+
+## 🔴 `git rev-parse --short` aceita UM revision só — e a mensagem aponta para a causa errada
+
+Medido em 12/12/2026, ao derivar se a `main` local estava em dia com o `origin` antes do sync da
+11.9.3. O comando era de rotina:
+
+```
+git rev-parse --short HEAD origin/main     fatal: Needed a single revision     rc=128
+git rev-parse --short=8 HEAD origin/main   o MESMO fatal                       rc=128
+git rev-parse        HEAD origin/main      04ccb8826b44…  04ccb8826b44…        rc=0
+git rev-parse --short origin/main          04ccb882                            rc=0
+git rev-parse --short refs/remotes/origin/main   04ccb882                      rc=0
+git version                                2.45.1.windows.1
+```
+
+🔴 **A falha é de ARIDADE, e a mensagem fala de RESOLUÇÃO.** `Needed a single revision` se lê como
+*"essa revisão não resolve"* — e eu a li como *"a ref `origin/main` não existe"*, que é a leitura
+natural quando o nome tem barra e a máquina é Windows.
+
+**O custo foi uma varredura inteira na direção errada:**
+
+```
+1  rodei `git fetch origin`              -> rc=0 e NENHUMA ref nova
+2  li o rc=0 sem ref nova como CONFIRMACAO de que a ref faltava
+3  `git for-each-ref refs/remotes`       -> refs/remotes/origin/main ESTAVA LA, na lista
+```
+
+O passo 2 é o que vale guardar: **fetch que não traz nada reforça a hipótese errada**, porque
+"nenhuma ref nova" é indistinguível de "a ref não existe no remoto". Foi o `for-each-ref` que
+contradisse, e só então o teste de aridade.
+
+### A hipótese do MSYS foi FALSIFICADA, e era a segunda natural
+
+Nome com barra, em Windows, dentro do Git Bash: o palpite seguinte foi conversão de caminho — a
+família `msys-mente-sobre-o-que-criou`, que este arquivo já registra em quatro grafias.
+
+```
+MSYS_NO_PATHCONV=1 git rev-parse --short origin/main   04ccb882   rc=0   <- IGUAL
+```
+
+**Não é MSYS.** Com um revision só, funciona com e sem a variável; com dois, falha com e sem ela. A
+variável não é o discriminante, e sair atrás dela teria custado a terceira passada.
+
+### O discriminante, e ele não pede nenhuma ferramenta nova
+
+> **Rode cada revision SOZINHO. Se cada um resolve e os dois juntos falham, é aridade — não a ref.**
+
+E a forma que não tem o defeito, quando se quer os dois lados de uma comparação:
+
+```bash
+git rev-parse HEAD origin/main          # os dois, em 40 caracteres
+git rev-parse --short HEAD              # um por chamada, se o curto importa
+git rev-list --count HEAD..origin/main  # o que a comparacao normalmente quer de verdade
+```
+
+🔴 **A última linha é a que eu devia ter escrito desde o começo**: a pergunta não era *"quais são os
+dois shas"*, era *"a `main` local está atrás?"* — e para essa pergunta o `rev-list --count` responde
+direto, sem passar por `--short` nenhum. Mesmo padrão do `$?` depois de um cano: o instrumento
+escolhido respondia uma pergunta vizinha.
+
+### A família, e a grafia nova
+
+É a sétima entrada da linhagem que este arquivo coleciona — *o sinal existe, responde outra pergunta,
+e o valor não tem cara de errado*. As anteiores são o `rc` depois de um cano (seis formas), o `$?`
+depois de um `if`, o `status` do run no lugar do estado dos jobs, o `updated_at` lido como duração de
+job, o `total_count` do `actions/runs` e o `wc -c` contra `.body|length`.
+
+🔴 **O que esta acrescenta é pior que as outras, e por isso vale seção:** nas seis anteriores o sinal
+era **mudo** sobre a causa (um número plausível, um zero, um `rc` de outro processo). Aqui a mensagem
+é **eloquente e aponta para o lugar errado** — ela nomeia `revision`, e o problema é a contagem de
+argumentos. Mensagem errada custa mais que ausência de mensagem, porque ela **dirige** a
+investigação.
+
+### Limites declarados
+
+- **Uma máquina, um git** (`2.45.1.windows.1`). Não medi em POSIX, e **não li a documentação do
+  `rev-parse`** — o que está afirmado é o comportamento por efeito, não o que o manual promete.
+- Não derivei se `--verify`, `--abbrev-ref` ou outras flags de `rev-parse` têm a mesma aridade. O que
+  está medido é `--short` e `--short=N`.
